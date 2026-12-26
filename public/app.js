@@ -7,6 +7,13 @@ let activeLocation = { state: '', district: '', block: '' };
 let weatherTrendChart = null;
 let mandiPriceChart = null;
 let mandiTickerId = null;
+let mandiRequest = 0, weatherRequest = 0, weatherSource = 'loading', weatherPlace = '';
+function renderWeatherSource(){
+ const el=document.getElementById('weather-source'); if(!el)return;
+ const hi=currentLang==='hi';
+ el.dataset.source=weatherSource;
+ el.textContent=weatherSource==='live' ? (hi?'Open-Meteo पूर्वानुमान • ':'Open-Meteo forecast • ')+weatherPlace+(hi?' • मृदा नमी केवल अनुमान':' • soil moisture is illustrative') : weatherSource==='demo' ? (hi?'नमूना डेटा — वास्तविक पूर्वानुमान नहीं।':'Demo data — not an actual forecast. Do not use for field decisions.') : (hi?'मौसम डेटा लोड हो रहा है…':'Loading weather data…');
+}
 let latestMandiBasePrices = null;
 let mandiCurrentPrices = null;
 let activeMandiCrops = ['wheat', 'rice', 'sugarcane', 'sesame', 'mustard', 'potato', 'tomato', 'bajra', 'corn', 'peanuts', 'cotton', 'soybean'];
@@ -658,11 +665,11 @@ const translations = {
         "txt-lbl-temp": "Temperature",
         "txt-lbl-humidity": "Humidity",
         "txt-lbl-wind": "Wind Speed",
-        "txt-title-mandi": "Mandi Optimizer & Profit Predictor",
-        "txt-lbl-profit-calc": "Projected Gross Margin (Per Quintal)",
-        "txt-lbl-profit-sub": "Calculated as: Market Price - Wholesaler Price",
-        "txt-lbl-market-val": "Market Value",
-        "txt-lbl-wholesale-val": "Wholesaler Cost",
+        "txt-title-mandi": "Mandi Price Explorer",
+        "txt-lbl-profit-calc": "Price Spread (Per Quintal)",
+        "txt-lbl-profit-sub": "Modal price − minimum price (not profit)",
+        "txt-lbl-market-val": "Modal Price",
+        "txt-lbl-wholesale-val": "Minimum Price",
         "txt-title-crops": "Crop Cultivation Guide",
         "txt-title-schemes": "Government Welfare Schemes",
         "lbl-drawer-soil": "Soil Suitability",
@@ -678,7 +685,7 @@ const translations = {
         "txt-menu-weather-title": "Weather & Jurisdiction",
         "txt-menu-weather-desc": "Real-time parameters, 7-day trend chart, and 3D simulation for your local village.",
         "txt-menu-mandi-title": "Mandi Price Optimizer",
-        "txt-menu-mandi-desc": "Analyze market price vs wholesaler cost margins and net profits for crops.",
+        "txt-menu-mandi-desc": "Compare modal and minimum mandi prices with source labels.",
         "txt-menu-crops-title": "Crop Cultivation Guide",
         "txt-menu-crops-desc": "Detailed guide for soil, season, watering schedules, NPK fertilizer, and pesticides.",
         "txt-menu-schemes-title": "Government Schemes & AI Assist",
@@ -740,9 +747,9 @@ const translations = {
         "txt-mandi-table-title": "Crop Price Overview (Per Quintal)",
         "th-crop": "Crop",
         "th-market": "Mandi Price",
-        "th-wholesale": "Wholesale Cost",
-        "th-profit": "Profit Margin",
-        "th-trend": "Trend"
+        "th-wholesale": "Minimum Price",
+        "th-profit": "Price Spread",
+        "th-trend": "Source"
     },
     hi: {
         "txt-app-title": "किसान मित्र",
@@ -761,11 +768,11 @@ const translations = {
         "txt-lbl-temp": "तापमान",
         "txt-lbl-humidity": "आर्द्रता",
         "txt-lbl-wind": "हवा की गति",
-        "txt-title-mandi": "मंडी अनुकूलक और लाभ पूर्वानुकूलन",
-        "txt-lbl-profit-calc": "अनुमानित सकल लाभ (प्रति क्विंटल)",
-        "txt-lbl-profit-sub": "गणना सूत्र: बाजार मूल्य - थोक विक्रेता मूल्य",
+        "txt-title-mandi": "मंडी मूल्य तुलना",
+        "txt-lbl-profit-calc": "मूल्य अंतर (प्रति क्विंटल)",
+        "txt-lbl-profit-sub": "प्रचलित मूल्य − न्यूनतम मूल्य (लाभ नहीं)",
         "txt-lbl-market-val": "बाजार भाव",
-        "txt-lbl-wholesale-val": "थोक लागत",
+        "txt-lbl-wholesale-val": "न्यूनतम मूल्य",
         "txt-title-crops": "फसल खेती गाइड",
         "txt-title-schemes": "सरकारी कल्याणकारी योजनाएं",
         "lbl-drawer-soil": "उपयुक्त मिट्टी",
@@ -842,9 +849,9 @@ const translations = {
         "txt-mandi-table-title": "फसल मूल्य अवलोकन (प्रति क्विंटल)",
         "th-crop": "फसल",
         "th-market": "मंडी मूल्य",
-        "th-wholesale": "थोक लागत",
-        "th-profit": "लाभ मार्जिन",
-        "th-trend": "रुझान"
+        "th-wholesale": "न्यूनतम मूल्य",
+        "th-profit": "मूल्य अंतर",
+        "th-trend": "स्रोत"
     }
 };
 
@@ -882,8 +889,7 @@ window.addEventListener('DOMContentLoaded', () => {
     calculateIrrigation();
     analyzeSoil();
 
-    // Auto-detect location silently on startup
-    autoDetectLocation(true);
+    // Location permission is requested only from the Locate Me button.
 
     // Initialize Chat Settings
     initChatSettings();
@@ -965,6 +971,9 @@ function toggleLanguage() {
 
 function setLanguage(lang) {
     currentLang = lang;
+    document.documentElement.lang = lang;
+    renderWeatherSource();
+    window.dispatchEvent(new Event('farm-language'));
     
     // Update body tags for font rendering
     if (lang === 'hi') {
@@ -1031,7 +1040,7 @@ function setLanguage(lang) {
 
     // Update dynamic accessibility modules on language switch
     renderQuickQueries();
-    if (window.currentWeatherMetrics) {
+    if (window.currentWeatherMetrics && weatherSource==='live') {
         checkWeatherAlerts(window.currentWeatherMetrics.maxRainChance, window.currentWeatherMetrics.wind);
     }
 }
@@ -1166,120 +1175,6 @@ function stopMandiTicker() {
     }
 }
 
-function startMandiTicker(state, district) {
-    stopMandiTicker();
-
-    if (!latestMandiBasePrices) return;
-
-    // Initialize mandiCurrentPrices if not set
-    if (!mandiCurrentPrices) {
-        mandiCurrentPrices = JSON.parse(JSON.stringify(latestMandiBasePrices));
-    }
-
-    const marketEl = document.getElementById('val-market-price');
-    const wholesaleEl = document.getElementById('val-wholesaler-price');
-    const profitEl = document.getElementById('val-profit');
-
-    const marketChangeEl = document.getElementById('val-market-change');
-    const wholesaleChangeEl = document.getElementById('val-wholesale-change');
-    const profitChangeEl = document.getElementById('val-profit-change');
-
-    mandiTickerId = setInterval(() => {
-        if (!mandiPriceChart) return;
-
-        // Clone previous current prices to compare
-        const prevPrices = JSON.parse(JSON.stringify(mandiCurrentPrices));
-
-        const keys = activeMandiCrops;
-        
-        // Apply micro-fluctuation to each active commodity (between -0.4% and +0.4% per tick, max +/- 3% of baseline)
-        keys.forEach(k => {
-            const base = latestMandiBasePrices[k];
-            const prev = prevPrices[k];
-            if (!base || !prev) return;
-
-            // Generate change percentage between -0.4% and +0.4%
-            const changePct = (Math.random() * 0.8 - 0.4) / 100;
-            
-            let newMarket = Math.round(prev.market * (1 + changePct));
-            let newWholesale = Math.round(prev.wholesale * (1 + changePct));
-
-            // Constrain to +/- 3% of original base price to avoid drift
-            const maxMarketLimit = Math.round(base.market * 1.03);
-            const minMarketLimit = Math.round(base.market * 0.97);
-            const maxWholesaleLimit = Math.round(base.wholesale * 1.03);
-            const minWholesaleLimit = Math.round(base.wholesale * 0.97);
-
-            newMarket = Math.max(minMarketLimit, Math.min(maxMarketLimit, newMarket));
-            newWholesale = Math.max(minWholesaleLimit, Math.min(maxWholesaleLimit, newWholesale));
-
-            mandiCurrentPrices[k] = {
-                market: newMarket,
-                wholesale: newWholesale
-            };
-        });
-
-        // Update the metric card highlight based on primary crop (first active)
-        const primaryCropKey = activeMandiCrops[0] || 'wheat';
-        const basePrimary = latestMandiBasePrices[primaryCropKey];
-        const prevPrimary = prevPrices[primaryCropKey];
-        const currPrimary = mandiCurrentPrices[primaryCropKey];
-
-        // Function to update element and apply flashing animation
-        const updateTickMetric = (el, changeEl, currentVal, prevVal, baseVal) => {
-            if (!el) return;
-
-            el.innerText = `₹${currentVal}`;
-            
-            if (!changeEl) return;
-
-            // Calculate percentage deviation from API baseline
-            const devPct = ((currentVal - baseVal) / baseVal) * 100;
-            const sign = devPct >= 0 ? '+' : '';
-            const arrow = currentVal > prevVal ? '▲' : (currentVal < prevVal ? '▼' : '');
-            
-            changeEl.innerText = `${sign}${devPct.toFixed(2)}% ${arrow}`;
-
-            // Remove previous animation classes
-            changeEl.classList.remove('flash-up', 'flash-down', 'up', 'down', 'neutral');
-
-            // Apply flash state and style color
-            if (currentVal > prevVal) {
-                changeEl.classList.add('up', 'flash-up');
-            } else if (currentVal < prevVal) {
-                changeEl.classList.add('down', 'flash-down');
-            } else {
-                // Keep the color state based on total deviation
-                changeEl.classList.add(devPct >= 0 ? 'up' : 'down');
-            }
-        };
-
-        if (basePrimary && prevPrimary && currPrimary) {
-            const prevProfit = prevPrimary.market - prevPrimary.wholesale;
-            const currProfit = currPrimary.market - currPrimary.wholesale;
-            const baseProfit = basePrimary.market - basePrimary.wholesale;
-
-            // Update main values on dashboard
-            updateTickMetric(marketEl, marketChangeEl, currPrimary.market, prevPrimary.market, basePrimary.market);
-            updateTickMetric(wholesaleEl, wholesaleChangeEl, currPrimary.wholesale, prevPrimary.wholesale, basePrimary.wholesale);
-            updateTickMetric(profitEl, profitChangeEl, currProfit, prevProfit, baseProfit);
-        }
-
-        // Update Chart
-        const mPrices = keys.map(k => mandiCurrentPrices[k].market);
-        const wCosts = keys.map(k => mandiCurrentPrices[k].wholesale);
-        const profits = mPrices.map((val, idx) => val - wCosts[idx]);
-
-        mandiPriceChart.data.datasets[0].data = mPrices;
-        mandiPriceChart.data.datasets[1].data = wCosts;
-        mandiPriceChart.data.datasets[2].data = profits;
-        mandiPriceChart.update('none'); // Update without reset animation for smoothness
-
-        // Update tabular crop prices table synchronously with live fluctuations
-        populateMandiTable();
-    }, 5000);
-}
-
 // Mandi price default baselines for fallback
 const MANDI_BASELINES = {
     wheat:      { market: 2400,  wholesale: 2200 },
@@ -1320,6 +1215,10 @@ const MANDI_BASELINES = {
 
 // ==================== REAL-TIME MANDI INTEGRATION ====================
 async function fetchMandiPrices(state, district) {
+    const request = ++mandiRequest;
+    stopMandiTicker();
+    const sourceEl = document.getElementById('mandi-source');
+    if(sourceEl) sourceEl.textContent = currentLang==='hi'?'मंडी डेटा लोड हो रहा है…':'Loading mandi records…';
     const marketEl = document.getElementById('val-market-price');
     const wholesaleEl = document.getElementById('val-wholesaler-price');
     const profitEl = document.getElementById('val-profit');
@@ -1370,9 +1269,10 @@ async function fetchMandiPrices(state, district) {
     const resourceId = '9ef84268-d588-465a-a308-a864a43d0070';
     const apiUrl = `https://api.data.gov.in/resource/${resourceId}?api-key=${apiKey}&format=json&limit=150${apiLocationQuery}`;
 
-    console.log(`Querying Mandi API: ${apiUrl}`);
+    // Never log API URLs containing credentials.
 
     let records = [];
+    let usedStateFallback = false;
     try {
         const response = await fetch(apiUrl);
         if (response.ok) {
@@ -1388,6 +1288,7 @@ async function fetchMandiPrices(state, district) {
                 if (stateResponse.ok) {
                     const stateData = await stateResponse.json();
                     records = stateData.records || [];
+                    usedStateFallback = records.length > 0;
                     console.log(`Fetched ${records.length} state-level records as fallback.`);
                 }
             }
@@ -1398,6 +1299,9 @@ async function fetchMandiPrices(state, district) {
         console.error("Mandi API fetch failed. Using simulation baseline:", err);
     }
 
+    if(request !== mandiRequest) return;
+    if (badgeEl && usedStateFallback) badgeEl.textContent = state;
+    if(sourceEl) sourceEl.textContent = currentLang==='hi' ? 'सरकारी रिकॉर्ड और स्पष्ट रूप से चिह्नित नमूने। अंतर लाभ नहीं है।' : 'Government records where available; missing crops use labeled demo values. Modal minus minimum is a price spread, not profit. Not a live ticker.';
     // Process records to find averages for our target commodities
     const cropTotals = {};
     Object.keys(MANDI_BASELINES).forEach(k => {
@@ -1562,7 +1466,7 @@ async function fetchMandiPrices(state, district) {
         if (item && item.count > 0) {
             finalPrices[k] = {
                 market: Math.round(item.marketSum / item.count),
-                wholesale: Math.round(item.wholesaleSum / item.count)
+                wholesale: Math.round(item.wholesaleSum / item.count), source: 'record'
             };
         } else {
             // Modulate baseline price with seed to ensure regional uniqueness even on API fallbacks
@@ -1571,7 +1475,7 @@ async function fetchMandiPrices(state, district) {
             const baseWholesale = MANDI_BASELINES[k].wholesale;
             finalPrices[k] = {
                 market: Math.round(baseMarket * (1 + modifier / 100)),
-                wholesale: Math.round(baseWholesale * (1 + modifier / 100))
+                wholesale: Math.round(baseWholesale * (1 + modifier / 100)), source: 'demo'
             };
         }
     });
@@ -1683,8 +1587,8 @@ function updateMandiUI() {
 
         if (profitHeaderEl) {
             profitHeaderEl.innerText = currentLang === 'hi' ? 
-                `${cropEmoji} ${cropName} सकल मार्जिन (प्रति क्विंटल)` : 
-                `${cropEmoji} ${cropName} Projected Gross Margin (Per Quintal)`;
+                `${cropEmoji} ${cropName} मूल्य अंतर (प्रति क्विंटल)` : 
+                `${cropEmoji} ${cropName} Price Spread (Per Quintal)`;
         }
 
         const marketVal = primaryCrop.market;
@@ -1703,7 +1607,7 @@ function updateMandiUI() {
             if (!changeEl) return;
             const devPct = baseVal > 0 ? ((currentVal - baseVal) / baseVal) * 100 : 0;
             const sign = devPct >= 0 ? '+' : '';
-            changeEl.innerText = `${sign}${devPct.toFixed(2)}%`;
+            changeEl.innerText = primaryCrop.source === 'record' ? (currentLang==='hi'?'रिकॉर्ड':'Record') : (currentLang==='hi'?'नमूना':'Demo');
             changeEl.className = `price-change-badge ${devPct > 0 ? 'up' : (devPct < 0 ? 'down' : 'neutral')}`;
         };
 
@@ -1730,8 +1634,7 @@ function updateMandiUI() {
         mandiPriceChart.update();
     }
 
-    // Restart the ticker with the currently active selection
-    startMandiTicker();
+    // Official price snapshots must not be artificially mutated.
 
     // Populate the Mandi price overview table
     populateMandiTable();
@@ -1770,7 +1673,7 @@ function populateMandiTable() {
         
         const trendClass = devPct > 0 ? 'table-trend-up' : (devPct < 0 ? 'table-trend-down' : '');
         const trendIcon = devPct > 0 ? '▲' : (devPct < 0 ? '▼' : '●');
-        const trendText = `${sign}${devPct.toFixed(2)}% ${trendIcon}`;
+        const trendText = priceData.source === 'record' ? (currentLang==='hi'?'रिकॉर्ड':'Record') : (currentLang==='hi'?'नमूना':'Demo');
 
         const row = document.createElement('tr');
         row.innerHTML = `
@@ -1800,6 +1703,9 @@ function updateDashboardMetrics() {
 
 // ==================== REAL-TIME WEATHER INTEGRATION ====================
 async function fetchRealWeather(state, district, block) {
+    const request=++weatherRequest;
+    weatherSource='loading'; renderWeatherSource();
+    const banner=document.getElementById('weather-alert-banner'); if(banner)banner.style.display='none';
     const tempEl = document.getElementById('val-temp');
     const humEl = document.getElementById('val-humidity');
     const windEl = document.getElementById('val-wind');
@@ -1822,6 +1728,8 @@ async function fetchRealWeather(state, district, block) {
     const fallbackWindSpeed = 8 + (seed * 7 % 15); // ranges 8 to 23
 
     const applyFallback = () => {
+        if(request!==weatherRequest)return;
+        weatherSource='demo'; renderWeatherSource();
         if (tempEl) {
             tempEl.classList.remove('loading-shimmer');
             tempEl.innerText = `${fallbackTemp}°C`;
@@ -1860,9 +1768,7 @@ async function fetchRealWeather(state, district, block) {
             wind: fallbackWindSpeed,
             soil: 45
         };
-        if (typeof checkWeatherAlerts === 'function') {
-            checkWeatherAlerts(fallbackHumidity, fallbackWindSpeed);
-        }
+        // Never generate farming alerts from sample data.
     };
 
     if (!state) {
@@ -1914,7 +1820,8 @@ async function fetchRealWeather(state, district, block) {
 
                         coordinates = {
                             lat: bestMatch.latitude,
-                            lon: bestMatch.longitude
+                            lon: bestMatch.longitude,
+                            name: [bestMatch.name,bestMatch.admin1].filter(Boolean).join(', ')
                         };
                         console.log(`Geocoded query "${qObj.name}" successfully to: ${bestMatch.name}, ${bestMatch.admin1}, Lat: ${coordinates.lat}, Lon: ${coordinates.lon}`);
                         break;
@@ -1934,7 +1841,7 @@ async function fetchRealWeather(state, district, block) {
 
     // 2. Fetch real weather forecast details from Open-Meteo API
     try {
-        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coordinates.lat}&longitude=${coordinates.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,relative_humidity_2m,precipitation_probability&timezone=auto`;
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coordinates.lat}&longitude=${coordinates.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code&timezone=auto`;
         const res = await fetch(weatherUrl);
         if (!res.ok) throw new Error("Forecast retrieval failed");
 
@@ -1942,7 +1849,9 @@ async function fetchRealWeather(state, district, block) {
         const current = data.current;
         const hourly = data.hourly;
 
-        if (!current) throw new Error("Current weather payload is empty");
+        if (!current || ![current.temperature_2m,current.relative_humidity_2m,current.wind_speed_10m].every(Number.isFinite)) throw new Error("Current weather payload is incomplete");
+        if(request!==weatherRequest)return;
+        weatherSource='live'; weatherPlace=coordinates.name; renderWeatherSource();
 
         const realTemp = Math.round(current.temperature_2m);
         const realHumidity = Math.round(current.relative_humidity_2m);
@@ -1952,7 +1861,8 @@ async function fetchRealWeather(state, district, block) {
         // Calculate max rain chance in next 24 hours
         let maxRainChance = 0;
         if (hourly && hourly.precipitation_probability) {
-            const next24h = hourly.precipitation_probability.slice(0, 24);
+            const start = Math.max(0,(hourly.time||[]).findIndex(t=>t>=current.time));
+            const next24h = hourly.precipitation_probability.slice(start, start+24).filter(Number.isFinite);
             if (next24h.length > 0) {
                 maxRainChance = Math.max(...next24h);
             }
@@ -2021,12 +1931,7 @@ async function fetchRealWeather(state, district, block) {
                 
                 // Sample rain probability, fall back to current rain state / humidity mapping if undefined
                 let rainProb = hourlyRainChance[hourIdx];
-                if (rainProb === undefined) {
-                    const h = hourly.relative_humidity_2m && hourly.relative_humidity_2m[hourIdx] !== undefined ? 
-                              hourly.relative_humidity_2m[hourIdx] : realHumidity;
-                    rainProb = h > 75 ? 80 : (h > 55 ? 40 : 10);
-                }
-                rainChanceTrend.push(Math.round(rainProb));
+                rainChanceTrend.push(Number.isFinite(rainProb) ? Math.round(rainProb) : null);
                 forecastCodes.push(hourly.weather_code && hourly.weather_code[hourIdx] !== undefined ? hourly.weather_code[hourIdx] : weatherCode);
             }
             weatherTrendChart.data.datasets[0].data = tempTrend;
@@ -2042,12 +1947,13 @@ async function fetchRealWeather(state, district, block) {
             }
 
             // Update dynamic 3D metrics and labels for equalizer
-            const realRainChance = hourlyRainChance[0] !== undefined ? Math.round(hourlyRainChance[0]) : (realHumidity > 75 ? 80 : (realHumidity > 55 ? 40 : 10));
+            const realRainChance = maxRainChance;
             const realSoil = Math.round(Math.min(100, Math.max(10, realHumidity * 0.6 + realRainChance * 0.4)));
 
             window.currentWeatherMetrics = {
                 temp: realTemp,
                 rainChance: realRainChance,
+                maxRainChance,
                 humidity: realHumidity,
                 wind: realWind,
                 soil: realSoil
@@ -2202,21 +2108,21 @@ function initCharts() {
             labels: allCropLabels,
             datasets: [
                 {
-                    label: 'Market Price (₹)',
+                    label: 'Modal Price (₹)',
                     data: [...zeroes12],
                     backgroundColor: 'rgba(16, 185, 129, 0.75)',
                     borderColor: '#10b981',
                     borderWidth: 1
                 },
                 {
-                    label: 'Wholesaler Cost (₹)',
+                    label: 'Minimum Price (₹)',
                     data: [...zeroes12],
                     backgroundColor: 'rgba(251, 191, 36, 0.55)',
                     borderColor: '#fbbf24',
                     borderWidth: 1
                 },
                 {
-                    label: 'Net Profit Margin (₹)',
+                    label: 'Price Spread (₹)',
                     type: 'line',
                     data: [...zeroes12],
                     borderColor: '#fde047',
@@ -2892,6 +2798,7 @@ function renderQuickQueries() {
 
 // Dynamic Weather Alert system
 function checkWeatherAlerts(maxRainChance, windSpeed) {
+    if(weatherSource!=='live') return;
     const banner = document.getElementById('weather-alert-banner');
     if (!banner) return;
     
@@ -2901,12 +2808,12 @@ function checkWeatherAlerts(maxRainChance, windSpeed) {
     
     if (maxRainChance > 50) {
         isAlert = true;
-        messageEn = `⚠️ <strong>Weather Alert:</strong> High probability of rain (${maxRainChance}%) in the next 24 hours. Delay pesticide spray!`;
-        messageHi = `⚠️ <strong>मौसम चेतावनी:</strong> अगले 24 घंटों में बारिश की अधिक संभावना (${maxRainChance}%) है। कीटनाशक छिड़काव अभी रोक दें!`;
+        messageEn = `⚠️ <strong>Weather Alert:</strong> High probability of rain (${maxRainChance}%) in the next 24 hours. Check the local forecast before field work.`;
+        messageHi = `⚠️ <strong>मौसम चेतावनी:</strong> अगले 24 घंटों में बारिश की अधिक संभावना (${maxRainChance}%) है। खेत के काम से पहले स्थानीय पूर्वानुमान देखें।`;
     } else if (windSpeed > 25) {
         isAlert = true;
-        messageEn = `⚠️ <strong>Weather Alert:</strong> High wind speed (${windSpeed} km/h) expected. Exercise caution during irrigation!`;
-        messageHi = `⚠️ <strong>मौसम चेतावनी:</strong> तेज हवाएं (${windSpeed} किमी/घंटा) चलने की संभावना है। सिंचाई करते समय सावधानी बरतें!`;
+        messageEn = `⚠️ <strong>Weather Alert:</strong> High wind speed (${windSpeed} km/h) expected. Check local conditions before field work.`;
+        messageHi = `⚠️ <strong>मौसम चेतावनी:</strong> तेज हवाएं (${windSpeed} किमी/घंटा) चलने की संभावना है। खेत के काम से पहले स्थानीय स्थिति देखें।`;
     }
     
     if (isAlert) {
@@ -2914,8 +2821,8 @@ function checkWeatherAlerts(maxRainChance, windSpeed) {
         banner.style.display = 'flex';
         banner.style.background = 'linear-gradient(90deg, #b91c1c, #991b1b)';
     } else {
-        messageEn = `☀️ <strong>Farming Tip:</strong> Good weather forecast. Ideal for sowing, weeding, and soil health testing!`;
-        messageHi = `☀️ <strong>कृषि सुझाव:</strong> मौसम अनुकूल है। बुवाई, निराई और मृदा स्वास्थ्य परीक्षण के लिए उत्तम समय है!`;
+        messageEn = `☀️ <strong>Farming Tip:</strong> No rain or wind threshold exceeded in this forecast.`;
+        messageHi = `☀️ <strong>कृषि सुझाव:</strong> इस पूर्वानुमान में बारिश या हवा की चेतावनी सीमा पार नहीं हुई है।`;
         banner.innerHTML = currentLang === 'hi' ? messageHi : messageEn;
         banner.style.display = 'flex';
         banner.style.background = 'linear-gradient(90deg, #15803d, #166534)';

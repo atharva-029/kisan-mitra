@@ -37,6 +37,19 @@
 * Soil-related agricultural information
 * Supports better understanding of soil conditions for cultivation
 
+### 📒 Farm Notebook
+
+* Record dated tasks and observations in English or Hindi
+* Mark tasks complete, filter them, or remove them
+* Records are stored in the current browser; no account or cloud sync is used
+
+### Data transparency
+
+* Mandi snapshots show modal and minimum prices. Their difference is a price spread, not actual profit.
+* Missing mandi records are labeled as demo values. No artificial live price fluctuations are generated.
+* Weather forecasts identify their source and resolved location; simulated weather is labeled and does not trigger advisory banners.
+* Location access is requested only when the user selects Locate Me.
+
 ### 💧 Irrigation
 
 * Irrigation-related guidance
