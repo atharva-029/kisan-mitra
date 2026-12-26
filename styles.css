@@ -2650,3 +2650,17 @@ header {
 
 
 
+
+/* Data provenance and personal farm notebook */
+.data-source{padding:12px 16px;border:1px solid var(--panel-border);border-radius:12px;line-height:1.55;color:var(--text-muted);font-size:.9rem;margin:0 0 16px}
+.data-source[data-source="demo"]{border-color:#fbbf2466;color:var(--accent-light)}
+.farm-entry{text-align:left;color:inherit;font:inherit;width:100%;cursor:pointer}
+.farm-entry strong{display:block;font-size:1.15rem;color:var(--text-white);margin-bottom:.4rem}.farm-entry .menu-card-content>span{color:var(--text-muted);font-size:.9rem;line-height:1.5}
+.farm-notebook{padding:clamp(18px,4vw,36px);width:100%;max-width:1000px;margin-inline:auto}
+.farm-heading,.farm-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.farm-kicker{color:var(--primary-light);font-size:.8rem;letter-spacing:.12em}.farm-heading h2{font-size:clamp(1.6rem,4vw,2.5rem);margin-top:5px}.farm-count{border:1px solid var(--panel-border);padding:8px 12px;border-radius:999px;color:var(--primary-light)}
+.farm-description{margin:12px 0 24px;line-height:1.6;color:var(--text-muted)}.farm-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,auto) auto;gap:12px;align-items:end}.farm-form label{display:grid;gap:7px;min-width:0;font-size:.9rem}.farm-form input{width:100%;min-width:0;color-scheme:dark}
+.farm-add{padding:12px 18px;background:var(--primary-light);color:#052618;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+#farm-status{min-height:1.5em;margin:10px 0;color:var(--accent-light);font-size:.85rem}.farm-progress{height:7px;background:#ffffff14;border-radius:99px;overflow:hidden;margin-bottom:24px}.farm-progress>div{height:100%;background:var(--primary-light);transition:width .25s;width:0}
+.farm-toolbar select{width:auto}.farm-list{list-style:none;display:grid;gap:10px;margin-top:14px}.farm-row{display:flex;align-items:center;gap:12px;border:1px solid var(--panel-border);padding:12px;border-radius:12px}.farm-row label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;overflow-wrap:anywhere}.farm-row input{accent-color:var(--primary);width:18px;height:18px;flex:none}.farm-row.done .farm-task{text-decoration:line-through;color:var(--text-muted)}.farm-row time{font-size:.82rem;color:var(--text-muted);white-space:nowrap}.farm-remove{color:var(--text-muted);background:transparent;border:1px solid var(--panel-border);padding:7px 10px;border-radius:8px;cursor:pointer}.farm-empty{padding:20px;color:var(--text-muted);text-align:center;border:1px dashed var(--panel-border);border-radius:12px}
+@media(max-width:650px){.farm-form{grid-template-columns:1fr}.farm-row{flex-wrap:wrap}.farm-row label{flex-basis:100%}}@media(prefers-reduced-motion:reduce){.farm-progress>div{transition:none}}

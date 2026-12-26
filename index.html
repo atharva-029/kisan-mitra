@@ -50,7 +50,7 @@
                     <div class="menu-card-icon">📊</div>
                     <div class="menu-card-content">
                         <h3 id="txt-menu-mandi-title">Mandi Price Optimizer</h3>
-                        <p id="txt-menu-mandi-desc">Analyze market price vs wholesaler cost margins and net profits for crops.</p>
+                        <p id="txt-menu-mandi-desc">Compare modal and minimum mandi prices with source labels.</p>
                     </div>
                 </div>
                 <div class="menu-card glass-panel" onclick="showFeature('crops')">
@@ -81,7 +81,27 @@
                         <p id="txt-menu-irrigation-desc">Calculate water needs, irrigation schedule and best method for your crop and soil type.</p>
                     </div>
                 </div>
+                <button type="button" class="menu-card glass-panel farm-entry" onclick="showFeature('notebook')">
+                    <span class="menu-card-icon">📒</span><span class="menu-card-content"><strong data-farm-en="Farm Notebook" data-farm-hi="खेत की डायरी">Farm Notebook</strong><span data-farm-en="Plan tasks and track completed work on your device." data-farm-hi="अपने उपकरण पर खेती के कामों की योजना बनाएं।">Plan tasks and track completed work on your device.</span></span>
+                </button>
             </div>
+        </div>
+
+        <div id="section-notebook" class="feature-container" style="display:none">
+            <div class="feature-navigation"><button class="back-btn" onclick="showMenu()" data-farm-en="← Back to modules" data-farm-hi="← मुख्य मेनू">← Back to modules</button></div>
+            <section class="glass-panel farm-notebook">
+                <div class="farm-heading"><div><p class="farm-kicker" data-farm-en="MY FARM" data-farm-hi="मेरा खेत">MY FARM</p><h2 data-farm-en="Farm Notebook" data-farm-hi="खेत की डायरी">Farm Notebook</h2></div><span id="farm-count" class="farm-count" aria-live="polite"></span></div>
+                <p class="farm-description" data-farm-en="Keep track of your own field tasks. Records stay in this browser; no account required." data-farm-hi="खेत के काम दर्ज करें। रिकॉर्ड इसी ब्राउज़र में रहते हैं।">Keep track of your own field tasks. Records stay in this browser; no account required.</p>
+                <form id="farm-form" class="farm-form">
+                    <label><span data-farm-en="Task or observation" data-farm-hi="काम या अवलोकन">Task or observation</span><input class="form-select" id="farm-task" required maxlength="120" placeholder="e.g. Inspect wheat field"></label>
+                    <label><span data-farm-en="Date" data-farm-hi="तारीख">Date</span><input class="form-select" id="farm-date" type="date" required></label>
+                    <button class="farm-add" type="submit" data-farm-en="Add task" data-farm-hi="काम जोड़ें">Add task</button>
+                </form>
+                <p id="farm-status" role="status"></p>
+                <div class="farm-progress"><div id="farm-progress-fill"></div></div>
+                <div class="farm-toolbar"><h3 data-farm-en="Your tasks" data-farm-hi="आपके काम">Your tasks</h3><select class="form-select" id="farm-filter" aria-label="Filter tasks"><option value="all" data-farm-en="All" data-farm-hi="सभी">All</option><option value="pending" data-farm-en="Pending" data-farm-hi="बाकी">Pending</option><option value="done" data-farm-en="Completed" data-farm-hi="पूरे">Completed</option></select></div>
+                <ul id="farm-list" class="farm-list"></ul>
+            </section>
         </div>
 
         <!-- MODULE 1: WEATHER & REGIONAL JURISDICTION -->
@@ -93,6 +113,7 @@
                 </button>
             </div>
 
+            <p class="data-source" id="weather-source" role="status">Loading weather data…</p>
             <!-- Location Mappings -->
             <section class="glass-panel location-selector animate-fade-in">
                 <h2 class="section-title" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; width: 100%;">
@@ -219,8 +240,9 @@
             <section class="glass-panel animate-fade-in">
                 <h2 class="section-title">
                     <i data-lucide="trending-up"></i>
-                    <span id="txt-title-mandi">Mandi Optimizer & Profit Predictor</span>
+                    <span id="txt-title-mandi">Mandi Price Explorer</span>
                 </h2>
+                <p class="data-source" id="mandi-source" role="status">Loading mandi records…</p>
                 <div class="mandi-location-badge-container" style="margin-bottom: 15px;">
                     <i data-lucide="map-pin"></i>
                     <span id="txt-mandi-loc-label" class="mandi-loc-label">Selected Jurisdiction:</span>
@@ -242,26 +264,26 @@
                     </div>
                     <div class="mandi-summary">
                         <div class="profit-summary-card">
-                            <span class="profit-header" id="txt-lbl-profit-calc">Projected Gross Margin (Per Quintal)</span>
+                            <span class="profit-header" id="txt-lbl-profit-calc">Price Spread (Per Quintal)</span>
                             <div class="profit-value-wrapper" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                                 <span class="profit-value" id="val-profit">₹0.00</span>
                                 <span class="price-change-badge" id="val-profit-change">0.00%</span>
                             </div>
                             <div class="profit-trend">
                                 <i data-lucide="sparkles"></i>
-                                <span id="txt-lbl-profit-sub">Calculated as Market Price - Wholesaler Price</span>
+                                <span id="txt-lbl-profit-sub">Modal price − minimum price (not profit)</span>
                             </div>
                         </div>
                         <div class="mandi-metrics-grid">
                             <div class="mandi-submetric">
-                                <span class="mandi-submetric-label" id="txt-lbl-market-val">Market Value</span>
+                                <span class="mandi-submetric-label" id="txt-lbl-market-val">Modal Price</span>
                                 <div class="mandi-metric-row">
                                     <div class="mandi-submetric-value" id="val-market-price">₹0.00</div>
                                     <span class="price-change-badge" id="val-market-change">0.00%</span>
                                 </div>
                             </div>
                             <div class="mandi-submetric">
-                                <span class="mandi-submetric-label" id="txt-lbl-wholesale-val">Wholesale Cost</span>
+                                <span class="mandi-submetric-label" id="txt-lbl-wholesale-val">Minimum Price</span>
                                 <div class="mandi-metric-row">
                                     <div class="mandi-submetric-value" id="val-wholesaler-price">₹0.00</div>
                                     <span class="price-change-badge" id="val-wholesale-change">0.00%</span>
@@ -282,9 +304,9 @@
                             <tr style="border-bottom: 2px solid rgba(255,255,255,0.08);">
                                 <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-crop">Crop</th>
                                 <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-market">Mandi Price</th>
-                                <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-wholesale">Wholesale Cost</th>
-                                <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-profit">Profit Margin</th>
-                                <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-trend">Trend</th>
+                                <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-wholesale">Minimum Price</th>
+                                <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-profit">Price Spread</th>
+                                <th style="padding: 12px 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" id="th-trend">Source</th>
                             </tr>
                         </thead>
                         <tbody id="mandi-table-body">
@@ -676,5 +698,6 @@
     <script src="/indian_locations.js"></script>
     <script src="/weather3d.js"></script>
     <script src="/app.js"></script>
+    <script src="/farm-notebook.js"></script>
 </body>
 </html>
