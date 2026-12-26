@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const hi=()=>document.documentElement.lang==='hi';
  const t=(en,h)=>hi()?h:en;
- function save(){try{localStorage.setItem(key,JSON.stringify(tasks));storageError=false;}catch{storageError=true;}render();}
+ function save(){try{localStorage.setItem(key,JSON.stringify(tasks));storageError=false;}catch{storageError=true;}render();window.dispatchEvent(new Event('km-data'));}
  function render(){
    document.querySelectorAll('[data-farm-en]').forEach(el=>el.textContent=hi()?el.dataset.farmHi:el.dataset.farmEn);
    const list=$('farm-list'); if(!list)return;

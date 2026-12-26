@@ -7,11 +7,13 @@ let activeLocation = { state: '', district: '', block: '' };
 let weatherTrendChart = null;
 let mandiPriceChart = null;
 let mandiTickerId = null;
-let mandiRequest = 0, weatherRequest = 0, weatherSource = 'loading', weatherPlace = '';
+let mandiRequest = 0, weatherRequest = 0, weatherSource = 'loading', weatherPlace = '', mandiStatus='loading', mandiFetchedAt='', mandiScope='', dashboardTimer, forecastDays=[];
+let currentRoute='home';
 function renderWeatherSource(){
  const el=document.getElementById('weather-source'); if(!el)return;
  const hi=currentLang==='hi';
  el.dataset.source=weatherSource;
+ window.dispatchEvent(new Event('km-data'));
  el.textContent=weatherSource==='live' ? (hi?'Open-Meteo पूर्वानुमान • ':'Open-Meteo forecast • ')+weatherPlace+(hi?' • मृदा नमी केवल अनुमान':' • soil moisture is illustrative') : weatherSource==='demo' ? (hi?'नमूना डेटा — वास्तविक पूर्वानुमान नहीं।':'Demo data — not an actual forecast. Do not use for field decisions.') : (hi?'मौसम डेटा लोड हो रहा है…':'Loading weather data…');
 }
 let latestMandiBasePrices = null;
@@ -37,6 +39,7 @@ const weatherEmojiPlugin = {
 
         meta.data.forEach((point, index) => {
             const code = weatherCodes[index];
+            if(!Number.isFinite(code)||!Number.isFinite(data.datasets[0].data[index]))return;
             let emoji = '☀️';
             if (code !== undefined) {
                 if (code === 0) emoji = '☀️';
@@ -681,9 +684,9 @@ const translations = {
         "txt-chat-header-status": "Online Support",
         "txt-chat-welcome": "Hello! I am your Kisan Mitra AI helper. You can ask me about soil, irrigation, fertilizer dosages, pesticides, weather updates, or government schemes.",
         "chat-user-input": "Type agricultural query...",
-        "txt-menu-title": "Explore Agriculture Modules",
+        "txt-menu-title": "Farming tools",
         "txt-menu-weather-title": "Weather & Jurisdiction",
-        "txt-menu-weather-desc": "Real-time parameters, 7-day trend chart, and 3D simulation for your local village.",
+        "txt-menu-weather-desc": "Weather readings, forecast trend and optional 3D visualization.",
         "txt-menu-mandi-title": "Mandi Price Optimizer",
         "txt-menu-mandi-desc": "Compare modal and minimum mandi prices with source labels.",
         "txt-menu-crops-title": "Crop Cultivation Guide",
@@ -701,7 +704,7 @@ const translations = {
         "txt-btn-locate": "Locate Me",
         "txt-mandi-select-crops": "Select Crops to Compare:",
         "txt-menu-soil-title": "Soil & Disease Diagnosis",
-        "txt-menu-soil-desc": "Identify crop diseases and get soil health recommendations based on symptoms.",
+        "txt-menu-soil-desc": "Explore possible symptoms and soil indicators; verify with a local expert.",
         "txt-btn-back-soil": "Back to Modules",
         "txt-title-soil": "Soil & Crop Disease Diagnosis",
         "txt-soil-health-title": "Soil Health Analyzer",
@@ -728,7 +731,7 @@ const translations = {
         "txt-menu-irrigation-desc": "Calculate water needs, irrigation schedule and best method for your crop and soil type.",
         "txt-btn-back-irrigation": "Back to Modules",
         "txt-title-irrigation": "Irrigation Planner",
-        "txt-irr-module-desc": "Enter your crop details to get precise water requirements, optimal irrigation schedule, and the best irrigation method for maximum yield.",
+        "txt-irr-module-desc": "Enter crop details for an illustrative water-requirement estimate.",
         "txt-irr-methods-title": "Irrigation Method Comparison",
         "txt-irr-m1": "Drip Irrigation",
         "txt-irr-m1-desc": "Water savings up to 50%. Best for vegetables, fruits & sugarcane. High initial cost.",
@@ -743,7 +746,7 @@ const translations = {
         "lbl-3d-rain": "Rain Chance",
         "lbl-3d-humidity": "Humidity",
         "lbl-3d-wind": "Wind",
-        "lbl-3d-soil": "Soil Moisture",
+        "lbl-3d-soil": "Soil estimate",
         "txt-mandi-table-title": "Crop Price Overview (Per Quintal)",
         "th-crop": "Crop",
         "th-market": "Mandi Price",
@@ -784,7 +787,7 @@ const translations = {
         "txt-chat-header-status": "ऑनलाइन सहायता",
         "txt-chat-welcome": "नमस्ते! मैं आपका किसान मित्र सहायक हूँ। आप मुझसे मिट्टी, सिंचाई, खाद की मात्रा, कीटनाशकों, मौसम या सरकारी योजनाओं के बारे में पूछ सकते हैं।",
         "chat-user-input": "कृषि संबंधित प्रश्न पूछें...",
-        "txt-menu-title": "कृषि मॉड्यूल का अन्वेषण करें",
+        "txt-menu-title": "खेती के उपकरण",
         "txt-menu-weather-title": "मौसम और क्षेत्रीय अधिकार",
         "txt-menu-weather-desc": "वास्तविक समय के पैरामीटर, 7-दिवसीय रुझान चार्ट और 3D सिमुलेशन।",
         "txt-menu-mandi-title": "मंडी भाव अनुकूलक",
@@ -830,7 +833,7 @@ const translations = {
         "txt-menu-irrigation-desc": "अपनी फसल और मिट्टी के प्रकार के अनुसार पानी की जरूरत, सिंचाई कार्यक्रम और सर्वोत्तम विधि जानें।",
         "txt-btn-back-irrigation": "मुख्य मेनू",
         "txt-title-irrigation": "सिंचाई योजनाकार",
-        "txt-irr-module-desc": "अधिकतम उपज के लिए सटीक जल आवश्यकता, इष्टतम सिंचाई कार्यक्रम और सर्वोत्तम सिंचाई विधि जानने के लिए फसल विवरण दर्ज करें।",
+        "txt-irr-module-desc": "पानी की आवश्यकता का अनुमान पाने के लिए फसल की जानकारी दर्ज करें।",
         "txt-irr-methods-title": "सिंचाई विधियों की तुलना",
         "txt-irr-m1": "ड्रिप सिंचाई",
         "txt-irr-m1-desc": "50% तक पानी की बचत। सब्जियों, फलों और गन्ने के लिए सर्वोत्तम। प्रारंभिक लागत अधिक।",
@@ -845,7 +848,7 @@ const translations = {
         "lbl-3d-rain": "बारिश की संभावना",
         "lbl-3d-humidity": "आर्द्रता",
         "lbl-3d-wind": "हवा",
-        "lbl-3d-soil": "मृदा नमी",
+        "lbl-3d-soil": "मृदा अनुमान",
         "txt-mandi-table-title": "फसल मूल्य अवलोकन (प्रति क्विंटल)",
         "th-crop": "फसल",
         "th-market": "मंडी मूल्य",
@@ -861,24 +864,26 @@ window.addEventListener('DOMContentLoaded', () => {
     populateStateDropdown();
     
     // Set Default Language
-    setLanguage('en');
+    let savedLang='en';try{savedLang=localStorage.getItem('km-language')==='hi'?'hi':'en';}catch{}
+    setLanguage(savedLang);
 
     // Create Initial Charts
     initCharts();
 
-    // Trigger Initial Location Load
-    const stateSel = document.getElementById('select-state');
-    stateSel.value = "Uttar Pradesh";
-    onStateChange();
-    const distSel = document.getElementById('select-district');
-    distSel.value = "Allahabad";
-    onDistrictChange();
-    const blockSel = document.getElementById('select-block');
-    blockSel.value = "Kaushambi";
-    onBlockChange();
-
+    // No assumed farm location: restore only a previously selected region.
+    let savedLocation={};try{savedLocation=JSON.parse(localStorage.getItem('km-region')||'{}');}catch{}
+    const stateSel=document.getElementById('select-state');
+    if(savedLocation.state && Object.prototype.hasOwnProperty.call(locationData,savedLocation.state)){
+      stateSel.value=savedLocation.state;onStateChange();
+      const distSel=document.getElementById('select-district');
+      if(savedLocation.district && Object.prototype.hasOwnProperty.call(locationData[savedLocation.state],savedLocation.district)){
+        distSel.value=savedLocation.district;onDistrictChange();
+        const blockSel=document.getElementById('select-block');
+        if(Array.from(blockSel.options).some(o=>o.value===savedLocation.block)){blockSel.value=savedLocation.block;onBlockChange();}
+      }
+    }else onStateChange();
     // Setup Lucide Icons
-    lucide.createIcons();
+    if(typeof lucide!=='undefined') lucide.createIcons();
 
     // Setup Clock
     startClock();
@@ -915,6 +920,9 @@ function startClock() {
 
 // Portal Feature Switch Navigation Logic
 function showFeature(name) {
+    if(!['weather','mandi','crops','schemes','soil','irrigation','notebook'].includes(name))return;
+    currentRoute=name;
+    window.dispatchEvent(new Event('km-route'));
     // Hide Landing Menu
     const menu = document.getElementById('features-menu');
     if (menu) menu.style.display = 'none';
@@ -935,8 +943,8 @@ function showFeature(name) {
 
     // Handle ThreeJS canvas initialization and resize recalculations
     if (name === 'weather') {
-        if (typeof init3DWeather === 'function') {
-            init3DWeather();
+        if (typeof init3DWeather === 'function' && typeof THREE!=='undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            try{init3DWeather();}catch{const canvas=document.getElementById('three-canvas');if(canvas)canvas.hidden=true;}
         }
         if (typeof onWindowResize === 'function') {
             setTimeout(onWindowResize, 100);
@@ -944,10 +952,12 @@ function showFeature(name) {
     }
 
     // Ensure icons render correctly in navigation nodes
-    lucide.createIcons();
+    if(typeof lucide!=='undefined') lucide.createIcons();
 }
 
 function showMenu() {
+    currentRoute='home';
+    window.dispatchEvent(new Event('km-route'));
     // Hide all Module wrappers
     const containers = document.querySelectorAll('.feature-container');
     containers.forEach(el => el.style.display = 'none');
@@ -972,6 +982,7 @@ function toggleLanguage() {
 function setLanguage(lang) {
     currentLang = lang;
     document.documentElement.lang = lang;
+    try{localStorage.setItem('km-language',lang);}catch{}
     renderWeatherSource();
     window.dispatchEvent(new Event('farm-language'));
     
@@ -1038,6 +1049,9 @@ function setLanguage(lang) {
         }
     }
 
+    renderMandiSource();
+    updateChatModeNotice();
+    window.dispatchEvent(new Event('km-language'));
     // Update dynamic accessibility modules on language switch
     renderQuickQueries();
     if (window.currentWeatherMetrics && weatherSource==='live') {
@@ -1111,14 +1125,8 @@ function onDistrictChange() {
         if (predefinedBlocks.length > 0) {
             blocks = [...predefinedBlocks];
         } else {
-            const d = activeLocation.district;
-            blocks = [
-                `${d} Central`,
-                `${d} North`,
-                `${d} South`,
-                `${d} East`,
-                `${d} West`
-            ];
+            // Unknown block data is not fabricated. Use district or manual location.
+            blocks = [];
         }
         
         blocks.forEach(block => {
@@ -1147,6 +1155,7 @@ function onBlockChange() {
             customInput.focus();
         }
         activeLocation.block = '';
+        updateDashboardMetrics();
     } else {
         if (customGroup) customGroup.style.display = 'none';
         activeLocation.block = blockSelect.value;
@@ -1157,7 +1166,7 @@ function onBlockChange() {
 function applyCustomBlock() {
     const customInput = document.getElementById('input-custom-block');
     if (customInput && customInput.value.trim() !== '') {
-        activeLocation.block = customInput.value.trim();
+        activeLocation.block = customInput.value.trim().slice(0,100);
         updateDashboardMetrics();
     }
 }
@@ -1214,6 +1223,12 @@ const MANDI_BASELINES = {
 };
 
 // ==================== REAL-TIME MANDI INTEGRATION ====================
+function renderMandiSource(){
+ const el=document.getElementById('mandi-source');if(!el)return;
+ const hi=currentLang==='hi';
+ el.dataset.source=mandiStatus==='demo'?'demo':'record';
+ el.textContent=mandiStatus==='loading'?(hi?'मंडी रिकॉर्ड लोड हो रहे हैं…':'Loading mandi records…'):mandiStatus==='records'?(hi?'सरकारी रिकॉर्ड और चिह्नित नमूने। मूल्य अंतर लाभ नहीं है। ':'Government snapshot + labeled sample values. Modal minus minimum is a price spread, not profit. ')+(mandiScope||''):(hi?'केवल नमूना भाव — वास्तविक मंडी भाव नहीं।':'Demo values only — select a location and configure the market-data service for government records.');
+}
 async function fetchMandiPrices(state, district) {
     const request = ++mandiRequest;
     stopMandiTicker();
@@ -1265,43 +1280,27 @@ async function fetchMandiPrices(state, district) {
         badgeEl.innerText = displayLocation;
     }
 
-    const apiKey = '579b464db66ec23bdd000001cdd3946e44ce4aad7209ff7b23ac571b';
-    const resourceId = '9ef84268-d588-465a-a308-a864a43d0070';
-    const apiUrl = `https://api.data.gov.in/resource/${resourceId}?api-key=${apiKey}&format=json&limit=150${apiLocationQuery}`;
-
-    // Never log API URLs containing credentials.
-
+    // Credentials are server-side. A missing API configuration yields clearly labeled samples.
     let records = [];
     let usedStateFallback = false;
     try {
-        const response = await fetch(apiUrl);
-        if (response.ok) {
-            const data = await response.json();
-            records = data.records || [];
-            console.log(`Fetched ${records.length} mandi records successfully.`);
-            
-            // If we queried a specific district and got 0 results, fall back to state query
-            if (records.length === 0 && district && state) {
-                console.warn(`0 records for district ${district}. Falling back to state ${state}...`);
-                const stateApiUrl = `https://api.data.gov.in/resource/${resourceId}?api-key=${apiKey}&format=json&limit=150&filters[state]=${encodeURIComponent(state)}`;
-                const stateResponse = await fetch(stateApiUrl);
-                if (stateResponse.ok) {
-                    const stateData = await stateResponse.json();
-                    records = stateData.records || [];
-                    usedStateFallback = records.length > 0;
-                    console.log(`Fetched ${records.length} state-level records as fallback.`);
-                }
+        if(state){
+            const params=new URLSearchParams({state});
+            if(district)params.set('district',district.toLowerCase().includes("allahabad")?"Prayagraj":district);
+            const response=await fetch('/api/mandi?'+params,{signal:AbortSignal.timeout(12000)});
+            if(response.ok){
+                const data=await response.json();
+                records=Array.isArray(data.records)?data.records:[];
+                usedStateFallback=data.scope==='state'&&Boolean(district);
             }
-        } else {
-            console.warn(`Mandi API response error: ${response.status}. Using simulation baseline.`);
         }
-    } catch (err) {
-        console.error("Mandi API fetch failed. Using simulation baseline:", err);
-    }
-
+    }catch{}
     if(request !== mandiRequest) return;
     if (badgeEl && usedStateFallback) badgeEl.textContent = state;
-    if(sourceEl) sourceEl.textContent = currentLang==='hi' ? 'सरकारी रिकॉर्ड और स्पष्ट रूप से चिह्नित नमूने। अंतर लाभ नहीं है।' : 'Government records where available; missing crops use labeled demo values. Modal minus minimum is a price spread, not profit. Not a live ticker.';
+    mandiScope=usedStateFallback?state:[district,state].filter(Boolean).join(', ');
+    mandiFetchedAt=new Date().toISOString();
+    mandiStatus=records.length?'records':'demo';
+    renderMandiSource();
     // Process records to find averages for our target commodities
     const cropTotals = {};
     Object.keys(MANDI_BASELINES).forEach(k => {
@@ -1313,7 +1312,7 @@ async function fetchMandiPrices(state, district) {
         const minPrice = parseFloat(rec.min_price);
         const modalPrice = parseFloat(rec.modal_price);
 
-        if (!isNaN(minPrice) && !isNaN(modalPrice)) {
+        if (Number.isFinite(minPrice) && Number.isFinite(modalPrice) && minPrice>=0 && modalPrice>=minPrice) {
             if (commodity.includes('wheat')) {
                 cropTotals.wheat.marketSum += modalPrice;
                 cropTotals.wheat.wholesaleSum += minPrice;
@@ -1342,7 +1341,7 @@ async function fetchMandiPrices(state, district) {
                 cropTotals.tomato.marketSum += modalPrice;
                 cropTotals.tomato.wholesaleSum += minPrice;
                 cropTotals.tomato.count++;
-            } else if (commodity.includes('bajra') || commodity.includes('millet')) {
+            } else if (commodity.includes('bajra') || commodity.includes('pearl millet')) {
                 cropTotals.bajra.marketSum += modalPrice;
                 cropTotals.bajra.wholesaleSum += minPrice;
                 cropTotals.bajra.count++;
@@ -1366,7 +1365,7 @@ async function fetchMandiPrices(state, district) {
                 cropTotals.barley.marketSum += modalPrice;
                 cropTotals.barley.wholesaleSum += minPrice;
                 cropTotals.barley.count++;
-            } else if (commodity.includes('chickpea') || commodity.includes('gram') || commodity.includes('chana')) {
+            } else if (commodity.includes('chickpea') || commodity.includes('chana') || commodity.includes('bengal gram') || commodity==='gram') {
                 cropTotals.chickpea.marketSum += modalPrice;
                 cropTotals.chickpea.wholesaleSum += minPrice;
                 cropTotals.chickpea.count++;
@@ -1466,7 +1465,7 @@ async function fetchMandiPrices(state, district) {
         if (item && item.count > 0) {
             finalPrices[k] = {
                 market: Math.round(item.marketSum / item.count),
-                wholesale: Math.round(item.wholesaleSum / item.count), source: 'record'
+                wholesale: Math.round(item.wholesaleSum / item.count), source: 'record', count:item.count
             };
         } else {
             // Modulate baseline price with seed to ensure regional uniqueness even on API fallbacks
@@ -1487,6 +1486,9 @@ async function fetchMandiPrices(state, district) {
 
     // Store in global state for real-time price fluctuation ticker
     latestMandiBasePrices = JSON.parse(JSON.stringify(finalPrices));
+    mandiStatus=Object.values(finalPrices).some(p=>p.source==='record')?'records':'demo';
+    renderMandiSource();
+    window.dispatchEvent(new Event('km-data'));
     mandiCurrentPrices = null; // reset to baseline for new location
 
     // Render selector pills
@@ -1512,7 +1514,8 @@ function renderMandiCropPills() {
         const emoji = cropInfo.icon;
         const isActive = activeMandiCrops.includes(k);
 
-        const pill = document.createElement('div');
+        const pill = document.createElement('button');
+        pill.type='button';pill.setAttribute('aria-pressed',String(isActive));
         pill.className = `mandi-crop-pill ${isActive ? 'active' : ''}`;
         pill.innerHTML = `<span>${emoji}</span> <span>${name}</span>`;
         
@@ -1620,7 +1623,7 @@ function updateMandiUI() {
     if (mandiPriceChart) {
         const labels = activeMandiCrops.map(k => {
             const info = cropsDb[k];
-            return info ? (currentLang === 'hi' ? info.nameHi : info.nameEn) : k;
+            return (info ? (currentLang === 'hi' ? info.nameHi : info.nameEn) : k)+(currentPriceSource[k]?.source==='demo'?(currentLang==='hi'?' (नमूना)':' (demo)'):'');
         });
 
         const mPrices = activeMandiCrops.map(k => currentPriceSource[k] ? currentPriceSource[k].market : 0);
@@ -1638,6 +1641,7 @@ function updateMandiUI() {
 
     // Populate the Mandi price overview table
     populateMandiTable();
+    window.dispatchEvent(new Event('km-market'));
 }
 
 function populateMandiTable() {
@@ -1649,7 +1653,8 @@ function populateMandiTable() {
 
     tableBody.innerHTML = '';
     // Only show crops the user has selected via the crop selector pills
-    const cropKeys = activeMandiCrops.length > 0 ? activeMandiCrops : Object.keys(MANDI_BASELINES);
+    const cropKeys = typeof getFilteredMarketKeys==='function' ? getFilteredMarketKeys() : (activeMandiCrops.length > 0 ? activeMandiCrops : Object.keys(MANDI_BASELINES));
+    if(!cropKeys.length){const row=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=5;cell.textContent=currentLang==='hi'?'कोई मिलान नहीं':'No matching crops';row.appendChild(cell);tableBody.appendChild(row);}
     
     cropKeys.forEach(k => {
         const cropInfo = cropsDb[k];
@@ -1694,17 +1699,18 @@ function populateMandiTable() {
 
 // ==================== DASHBOARD METRICS & ENGINE updates ====================
 function updateDashboardMetrics() {
-    // Fetch real-time Mandi prices asynchronously (from official government API)
-    fetchMandiPrices(activeLocation.state, activeLocation.district);
-
-    // Fetch real-time weather asynchronously (with falling back to simulated values)
-    fetchRealWeather(activeLocation.state, activeLocation.district, activeLocation.block);
+    clearTimeout(dashboardTimer);
+    ++mandiRequest; ++weatherRequest; mandiStatus='loading'; weatherSource='loading'; latestMandiBasePrices=null; window.currentWeatherMetrics=null;
+    renderMandiSource();renderWeatherSource();window.dispatchEvent(new Event('km-data'));
+    try{localStorage.setItem('km-region',JSON.stringify({state:activeLocation.state,district:activeLocation.district,block:activeLocation.block}));}catch{}
+    const {state,district,block}=activeLocation;
+    dashboardTimer=setTimeout(()=>{fetchMandiPrices(state,district);fetchRealWeather(state,district,block);},180);
 }
 
 // ==================== REAL-TIME WEATHER INTEGRATION ====================
 async function fetchRealWeather(state, district, block) {
     const request=++weatherRequest;
-    weatherSource='loading'; renderWeatherSource();
+    weatherSource='loading'; forecastDays=[]; renderWeatherSource();
     const banner=document.getElementById('weather-alert-banner'); if(banner)banner.style.display='none';
     const tempEl = document.getElementById('val-temp');
     const humEl = document.getElementById('val-humidity');
@@ -1769,6 +1775,7 @@ async function fetchRealWeather(state, district, block) {
             soil: 45
         };
         // Never generate farming alerts from sample data.
+        window.dispatchEvent(new Event('km-data'));
     };
 
     if (!state) {
@@ -1797,7 +1804,7 @@ async function fetchRealWeather(state, district, block) {
     for (const qObj of queries) {
         try {
             const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(qObj.name)}&count=20&language=en&format=json`;
-            const res = await fetch(url);
+            const res = await fetch(url,{signal:AbortSignal.timeout(8000)});
             if (res.ok) {
                 const data = await res.json();
                 if (data.results && data.results.length > 0) {
@@ -1806,16 +1813,12 @@ async function fetchRealWeather(state, district, block) {
                     if (indianResults.length > 0) {
                         // Find match in the selected state
                         const stateNormalized = normalize(state);
-                        let bestMatch = indianResults.find(r => normalize(r.admin1).includes(stateNormalized) || stateNormalized.includes(normalize(r.admin1)));
+                        let bestMatch = indianResults.find(r => {const region=normalize(r.admin1);return region&&stateNormalized&&(region.includes(stateNormalized)||stateNormalized.includes(region));});
                         
                         if (!bestMatch) {
                             // If we are on the final state fallback query, take the first Indian result.
                             // Otherwise, do not accept a result in the wrong state - let the loop continue to district or state query!
-                            if (qObj.type === 'state') {
-                                bestMatch = indianResults[0];
-                            } else {
-                                continue;
-                            }
+                            continue;
                         }
 
                         coordinates = {
@@ -1841,8 +1844,8 @@ async function fetchRealWeather(state, district, block) {
 
     // 2. Fetch real weather forecast details from Open-Meteo API
     try {
-        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coordinates.lat}&longitude=${coordinates.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code&timezone=auto`;
-        const res = await fetch(weatherUrl);
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coordinates.lat}&longitude=${coordinates.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code&daily=temperature_2m_max,precipitation_probability_max,weather_code&forecast_days=7&timezone=auto`;
+        const res = await fetch(weatherUrl,{signal:AbortSignal.timeout(10000)});
         if (!res.ok) throw new Error("Forecast retrieval failed");
 
         const data = await res.json();
@@ -1851,15 +1854,16 @@ async function fetchRealWeather(state, district, block) {
 
         if (!current || ![current.temperature_2m,current.relative_humidity_2m,current.wind_speed_10m].every(Number.isFinite)) throw new Error("Current weather payload is incomplete");
         if(request!==weatherRequest)return;
-        weatherSource='live'; weatherPlace=coordinates.name; renderWeatherSource();
+        weatherSource='live'; weatherPlace=coordinates.name;
 
         const realTemp = Math.round(current.temperature_2m);
         const realHumidity = Math.round(current.relative_humidity_2m);
         const realWind = Math.round(current.wind_speed_10m);
         const weatherCode = current.weather_code;
+        forecastDays=(data.daily?.time||[]).slice(0,7);
 
         // Calculate max rain chance in next 24 hours
-        let maxRainChance = 0;
+        let maxRainChance = null;
         if (hourly && hourly.precipitation_probability) {
             const start = Math.max(0,(hourly.time||[]).findIndex(t=>t>=current.time));
             const next24h = hourly.precipitation_probability.slice(start, start+24).filter(Number.isFinite);
@@ -1918,22 +1922,13 @@ async function fetchRealWeather(state, district, block) {
         // Update regular charts base
         updateChartsData(realTemp, realHumidity, realWind, wholesaleVal, marketVal, profit);
 
-        // Update line charts with real forecast trend data (7 points, sampled at 24h intervals)
-        if (weatherTrendChart && hourly && hourly.temperature_2m) {
-            const tempTrend = [];
-            const rainChanceTrend = [];
-            const forecastCodes = [];
-            const hourlyRainChance = hourly.precipitation_probability || [];
-            
-            for (let i = 0; i < 7; i++) {
-                const hourIdx = i * 24;
-                tempTrend.push(Math.round(hourly.temperature_2m[hourIdx] !== undefined ? hourly.temperature_2m[hourIdx] : realTemp));
-                
-                // Sample rain probability, fall back to current rain state / humidity mapping if undefined
-                let rainProb = hourlyRainChance[hourIdx];
-                rainChanceTrend.push(Number.isFinite(rainProb) ? Math.round(rainProb) : null);
-                forecastCodes.push(hourly.weather_code && hourly.weather_code[hourIdx] !== undefined ? hourly.weather_code[hourIdx] : weatherCode);
-            }
+        // Official daily forecast maxima, not fabricated values or midnight samples.
+        if (weatherTrendChart) {
+            const days=data.daily||{};
+            const asNumber=x=>Number.isFinite(x)?Math.round(x):null;
+            const tempTrend=forecastDays.map((_,i)=>asNumber(days.temperature_2m_max?.[i]));
+            const rainChanceTrend=forecastDays.map((_,i)=>asNumber(days.precipitation_probability_max?.[i]));
+            const forecastCodes=forecastDays.map((_,i)=>days.weather_code?.[i]);
             weatherTrendChart.data.datasets[0].data = tempTrend;
             weatherTrendChart.data.datasets[0].weatherCodes = forecastCodes;
             weatherTrendChart.data.datasets[1].data = rainChanceTrend;
@@ -1966,14 +1961,15 @@ async function fetchRealWeather(state, district, block) {
             const valSoilEl = document.getElementById('bar-val-soil');
 
             if (valTempEl) valTempEl.innerText = `${realTemp}°C`;
-            if (valRainEl) valRainEl.innerText = `${realRainChance}%`;
+            if (valRainEl) valRainEl.innerText = Number.isFinite(realRainChance)?`${realRainChance}%`:'—';
             if (valHumEl) valHumEl.innerText = `${realHumidity}%`;
             if (valWindEl) valWindEl.innerText = `${realWind} km/h`;
             if (valSoilEl) valSoilEl.innerText = `${realSoil}%`;
         }
 
+        renderWeatherSource();window.dispatchEvent(new Event('km-data'));
     } catch (err) {
-        console.error("Forecast fetch error. Using simulated values:", err);
+        console.warn("Forecast unavailable; using labeled sample values.");
         applyFallback();
     }
 }
@@ -2012,6 +2008,7 @@ function getWeatherChartLabels() {
     const daysEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const daysHi = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
     
+    if(forecastDays.length)return forecastDays.map(day=>new Intl.DateTimeFormat(currentLang==='hi'?'hi-IN':'en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z')));
     const todayIdx = new Date().getDay(); // 0 is Sunday, 1 is Monday, etc.
     const labels = [];
     
@@ -2030,11 +2027,11 @@ function updateWeatherChartLabelsAndDatasets() {
     
     // Update dataset labels based on language
     if (currentLang === 'hi') {
-        weatherTrendChart.data.datasets[0].label = 'तापमान (°C)';
-        weatherTrendChart.data.datasets[1].label = 'बारिश की संभावना (%)';
+        weatherTrendChart.data.datasets[0].label = weatherSource==='live'?'अधिकतम तापमान (°C)':'नमूना तापमान (°C)';
+        weatherTrendChart.data.datasets[1].label = weatherSource==='live'?'दिन की अधिकतम वर्षा संभावना (%)':'नमूना वर्षा संभावना (%)';
     } else {
-        weatherTrendChart.data.datasets[0].label = 'Temp (°C)';
-        weatherTrendChart.data.datasets[1].label = 'Rain Chance (%)';
+        weatherTrendChart.data.datasets[0].label = weatherSource==='live'?'Daily max temp (°C)':'Sample temp (°C)';
+        weatherTrendChart.data.datasets[1].label = weatherSource==='live'?'Daily max rain chance (%)':'Sample rain chance (%)';
     }
     
     weatherTrendChart.update();
@@ -2042,6 +2039,7 @@ function updateWeatherChartLabelsAndDatasets() {
 
 // ==================== DUAL VISUAL DATA ENGINES (CHART.JS) ====================
 function initCharts() {
+    if(typeof Chart==='undefined'){for(const id of ['weather-trend-chart','mandi-price-chart']){const el=document.getElementById(id);if(el){el.hidden=true;el.parentElement.append(document.createTextNode(currentLang==='hi'?'चार्ट उपलब्ध नहीं है। नीचे डेटा देखें।':'Chart unavailable. View the data values instead.'));}}return;}
     // 1. Weather 7-Day Trends Chart
     const weatherCtx = document.getElementById('weather-trend-chart').getContext('2d');
     weatherTrendChart = new Chart(weatherCtx, {
@@ -2400,12 +2398,12 @@ function renderSchemesGrid() {
         `;
         container.appendChild(card);
     });
-    lucide.createIcons();
+    if(typeof lucide!=='undefined') lucide.createIcons();
 }
 
 // ==================== INTERACTIVE AI CHATBOT SYSTEM ====================
-let chatSettings = { mode: 'offline', apiKey: '' };
-let chatHistory = [];
+let chatSettings = { mode: 'offline' }; let onlineAIReady=false;
+let onlineHistory = [];
 let recognition = null;
 let isRecognizing = false;
 let synth = window.speechSynthesis;
@@ -2424,25 +2422,12 @@ if (synth) {
 }
 
 function initChatSettings() {
-    const saved = localStorage.getItem('kisan_mitra_chat_settings');
-    if (saved) {
-        try {
-            chatSettings = JSON.parse(saved);
-        } catch (e) {
-            console.error("Error parsing chat settings", e);
-        }
-    }
-    
-    // Update settings DOM
-    const modeSelect = document.getElementById('chat-mode-select');
-    const keyInput = document.getElementById('gemini-api-key-input');
-    
-    if (modeSelect) modeSelect.value = chatSettings.mode || 'offline';
-    if (keyInput) keyInput.value = chatSettings.apiKey || '';
-    
+    // Migrate legacy settings without retaining browser API keys.
+    try{localStorage.removeItem('kisan_mitra_chat_settings');chatSettings.mode=localStorage.getItem('km-ai-mode')==='gemini'?'gemini':'offline';}catch{}
+    document.getElementById('chat-mode-select').value=chatSettings.mode;
     onChatModeChange();
+    refreshAIAvailability();
 }
-
 function toggleChatSettings() {
     const overlay = document.getElementById('chat-settings-overlay');
     const btn = document.getElementById('chat-settings-toggle-btn');
@@ -2459,114 +2444,33 @@ function toggleChatSettings() {
     }
 }
 
-function toggleApiKeyVisibility() {
-    const input = document.getElementById('gemini-api-key-input');
-    const btn = document.getElementById('btn-toggle-key-visibility');
-    if (!input) return;
-    
-    if (input.type === 'password') {
-        input.type = 'text';
-        if (btn) btn.innerHTML = `<i data-lucide="eye-off" style="width:14px; height:14px;"></i>`;
-    } else {
-        input.type = 'password';
-        if (btn) btn.innerHTML = `<i data-lucide="eye" style="width:14px; height:14px;"></i>`;
-    }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+function updateChatModeNotice(){
+    const hi=currentLang==='hi', online=chatSettings.mode==='gemini'&&onlineAIReady;
+    const notice=document.getElementById('chat-mode-notice'),head=document.getElementById('txt-chat-header-status');
+    if(notice)notice.textContent=online?(hi?'ऑनलाइन AI · सवाल प्रदाता को भेजे जाते हैं':'Online AI · questions sent to provider'):(hi?'स्थानीय संदर्भ · लाइव AI नहीं':'Local reference · not live AI');
+    if(head)head.textContent=online?(hi?'AI उपलब्ध':'AI available'):(hi?'स्थानीय संदर्भ':'Local reference');
 }
-
-function onChatModeChange() {
-    const modeSelect = document.getElementById('chat-mode-select');
-    const keyGroup = document.getElementById('gemini-key-group');
-    if (!modeSelect || !keyGroup) return;
-    
-    if (modeSelect.value === 'gemini') {
-        keyGroup.style.display = 'flex';
-    } else {
-        keyGroup.style.display = 'none';
-    }
+function onChatModeChange(){updateChatModeNotice();}
+function showSettingsStatus(msg,type){
+ const el=document.getElementById('settings-status-msg'); if(!el)return;el.textContent=msg;el.className=type;el.style.display='block';
 }
-
-function showSettingsStatus(msg, type) {
-    const el = document.getElementById('settings-status-msg');
-    if (!el) return;
-    el.innerText = msg;
-    el.className = type; // success, error, info
-    el.style.display = 'block';
+async function refreshAIAvailability(){
+ try{const r=await fetch('/api/assistant',{signal:AbortSignal.timeout(5000),cache:'no-store'});onlineAIReady=r.ok&&(await r.json()).available===true;}catch{onlineAIReady=false;}
+ const el=document.getElementById('ai-availability'),lab=document.getElementById('lab-availability'),hi=currentLang==='hi';
+ const msg=onlineAIReady?(hi?'ऑनलाइन AI उपलब्ध है।':'Online AI is configured.'):(hi?'ऑनलाइन AI कॉन्फ़िगर नहीं है। स्थानीय संदर्भ उपलब्ध है।':'Online AI is not configured. Local reference is available.');
+ if(el)el.textContent=msg;if(lab)lab.textContent=msg;
+ if(!onlineAIReady&&chatSettings.mode==='gemini'){chatSettings.mode='offline';const select=document.getElementById('chat-mode-select');if(select)select.value='offline';}
+ updateChatModeNotice();window.dispatchEvent(new Event('km-ai'));return onlineAIReady;
 }
-
-function saveChatSettings() {
-    const modeSelect = document.getElementById('chat-mode-select');
-    const keyInput = document.getElementById('gemini-api-key-input');
-    if (!modeSelect || !keyInput) return;
-    
-    const mode = modeSelect.value;
-    const apiKey = keyInput.value.trim();
-    
-    if (mode === 'gemini' && apiKey === '') {
-        showSettingsStatus("Please provide a Gemini API Key to enable Gemini AI mode / जैमिनी मोड के लिए एपीआई की आवश्यक है।", "error");
-        return;
-    }
-    
-    chatSettings.mode = mode;
-    chatSettings.apiKey = apiKey;
-    
-    localStorage.setItem('kisan_mitra_chat_settings', JSON.stringify(chatSettings));
-    
-    showSettingsStatus("Settings saved successfully! / सेटिंग्स सफलतापूर्वक सहेजी गईं!", "success");
-    
-    setTimeout(() => {
-        toggleChatSettings();
-    }, 1200);
+function saveChatSettings(){
+ const mode=document.getElementById('chat-mode-select').value;
+ if(mode==='gemini'&&!onlineAIReady){showSettingsStatus(currentLang==='hi'?'AI उपलब्ध नहीं है।':'Online AI is not available.','error');return;}
+ if(chatSettings.mode!==mode)onlineHistory=[];
+ chatSettings.mode=mode;
+ try{localStorage.setItem('km-ai-mode',mode);}catch{}
+ updateChatModeNotice();showSettingsStatus(currentLang==='hi'?'सहेज लिया गया।':'Settings saved.','success');
 }
-
-async function testGeminiConnection() {
-    const keyInput = document.getElementById('gemini-api-key-input');
-    if (!keyInput) return;
-    
-    const apiKey = keyInput.value.trim();
-    if (apiKey === '') {
-        showSettingsStatus("Please enter an API key to test / कृपया परीक्षण के लिए एपीआई की दर्ज करें।", "error");
-        return;
-    }
-    
-    showSettingsStatus("Testing connection... / कनेक्शन परीक्षण किया जा रहा है...", "info");
-    
-    try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                contents: [
-                    {
-                        parts: [
-                            { text: "Hello, respond with exactly 'Success'" }
-                        ]
-                    }
-                ],
-                generationConfig: {
-                    maxOutputTokens: 10
-                }
-            })
-        });
-        
-        if (!response.ok) {
-            throw new Error("Invalid API key or network error.");
-        }
-        
-        const data = await response.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-        
-        if (text.toLowerCase().includes('success')) {
-            showSettingsStatus("Connection successful! Key is valid. / कनेक्शन सफल! कुंजी मान्य है।", "success");
-        } else {
-            showSettingsStatus("API responded, but authentication failed. / एपीआई ने प्रतिक्रिया दी, लेकिन प्रमाणीकरण विफल रहा।", "error");
-        }
-    } catch (e) {
-        showSettingsStatus(`Connection failed: ${e.message} / कनेक्शन विफल रहा`, "error");
-    }
-}
+async function testGeminiConnection(){const ok=await refreshAIAvailability();showSettingsStatus(ok?'AI configuration available.':'AI not configured or offline.',ok?'success':'error');}
 
 function initSpeechRecognition() {
     window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2820,8 +2724,10 @@ function checkWeatherAlerts(maxRainChance, windSpeed) {
         banner.innerHTML = currentLang === 'hi' ? messageHi : messageEn;
         banner.style.display = 'flex';
         banner.style.background = 'linear-gradient(90deg, #b91c1c, #991b1b)';
+    } else if(!Number.isFinite(maxRainChance)||!Number.isFinite(windSpeed)){
+        banner.style.display='none';return;
     } else {
-        messageEn = `☀️ <strong>Farming Tip:</strong> No rain or wind threshold exceeded in this forecast.`;
+        messageEn = `☀️ <strong>Forecast:</strong> No rain or wind threshold exceeded in this forecast.`;
         messageHi = `☀️ <strong>कृषि सुझाव:</strong> इस पूर्वानुमान में बारिश या हवा की चेतावनी सीमा पार नहीं हुई है।`;
         banner.innerHTML = currentLang === 'hi' ? messageHi : messageEn;
         banner.style.display = 'flex';
@@ -2832,7 +2738,11 @@ function checkWeatherAlerts(maxRainChance, windSpeed) {
 function toggleChat() {
     const wrapper = document.getElementById('chat-wrapper');
     wrapper.classList.toggle('open');
-    if (wrapper.classList.contains('open')) {
+    const isOpen=wrapper.classList.contains('open');
+    wrapper.querySelector('.chatbot-toggle')?.setAttribute('aria-expanded',String(isOpen));
+    document.getElementById('sidebar-assistant')?.setAttribute('aria-expanded',String(isOpen));
+    if(!isOpen){document.getElementById('chat-settings-overlay')?.classList.remove('open');document.getElementById('chat-settings-toggle-btn')?.classList.remove('active');}
+    if (isOpen) {
         setTimeout(() => {
             const input = document.getElementById('chat-user-input');
             if (input) input.focus();
@@ -2845,8 +2755,8 @@ document.addEventListener('click', (event) => {
     const wrapper = document.getElementById('chat-wrapper');
     if (!wrapper) return;
     
-    if (wrapper.classList.contains('open') && !wrapper.contains(event.target)) {
-        wrapper.classList.remove('open');
+    if (wrapper.classList.contains('open') && !wrapper.contains(event.target) && !event.target.closest?.('#sidebar-assistant')) {
+        wrapper.classList.remove('open');wrapper.querySelector('.chatbot-toggle')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-assistant')?.setAttribute('aria-expanded','false');
         // Close settings overlay if it was open
         const overlay = document.getElementById('chat-settings-overlay');
         const btn = document.getElementById('chat-settings-toggle-btn');
@@ -2855,6 +2765,7 @@ document.addEventListener('click', (event) => {
     }
 });
 
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('chat-wrapper')?.classList.contains('open')){toggleChat();document.querySelector('.chatbot-toggle')?.focus();}});
 function handleChatKey(e) {
     if (e.key === 'Enter') {
         sendChatMessage();
@@ -2867,8 +2778,8 @@ function sendChatMessage() {
     const sendBtn = document.querySelector('.chat-send-btn');
     if (!input || !msgContainer) return;
 
-    const rawText = input.value.trim();
-    if (rawText === '') return;
+    const rawText = input.value.trim().slice(0,1200);
+    if (rawText === '' || input.disabled) return;
 
     // Disable input and send button
     input.disabled = true;
@@ -2884,12 +2795,6 @@ function sendChatMessage() {
     userMsg.className = 'chat-msg user';
     userMsg.innerHTML = `<p>${escapeHtml(rawText)}</p>`;
     msgContainer.appendChild(userMsg);
-
-    // Save to history
-    chatHistory.push({ role: 'user', parts: [{ text: rawText }] });
-    if (chatHistory.length > 8) { // Keep last 4 turns (8 messages)
-        chatHistory.shift();
-    }
 
     // Clear input
     input.value = '';
@@ -2909,10 +2814,10 @@ function sendChatMessage() {
     setTimeout(async () => {
         let responseHTML = '';
         
-        if (chatSettings.mode === 'gemini' && chatSettings.apiKey) {
-            responseHTML = await callGeminiAPI(rawText, chatSettings.apiKey);
+        if (chatSettings.mode === 'gemini' && onlineAIReady) {
+            responseHTML = await callGeminiAPI(rawText);
         } else {
-            responseHTML = processKisanMitraBackendQuery(rawText);
+            responseHTML = '<p class="km-help">'+(currentLang==='hi'?'स्थानीय संदर्भ · सत्यापन आवश्यक':'Local reference · verify with a qualified adviser')+'</p>'+processKisanMitraBackendQuery(rawText);
         }
         
         // Remove typing loader
@@ -2953,89 +2858,16 @@ function escapeHtml(text) {
         .replace(/'/g, "&#039;");
 }
 
-async function callGeminiAPI(query, apiKey) {
-    // Construct a context from active location and current weather to make the AI extremely smart!
-    const activeBlock = activeLocation.block || 'Not specified';
-    const activeDistrict = activeLocation.district || 'Not specified';
-    const activeState = activeLocation.state || 'Not specified';
-    
-    let tempVal = '--';
-    let humidityVal = '--';
-    try {
-        tempVal = document.getElementById('val-temp').innerText;
-        humidityVal = document.getElementById('val-humidity').innerText;
-    } catch (e) {}
-
-    const locationContext = `[Context: The farmer's location is State: ${activeState}, District: ${activeDistrict}, Block/Village: ${activeBlock}. Current local weather is Temperature: ${tempVal}, Humidity: ${humidityVal}. Use this context to personalize your advice if relevant.]`;
-    
-    const systemPrompt = `You are Kisan Mitra, a professional, highly empathetic, and humanized AI agricultural expert helper for Indian farmers.
-Goal: Provide practical, accurate, and localized farming advice.
-
-- **Conversation Guidelines**:
-  1. DO NOT REPEAT GREETINGS: Do not say hello, "Namaste", or repeat "Kisan bhai/sister" in every response. You should ONLY greet the user once at the very beginning of the chat. In all subsequent replies, dive directly into answering their question naturally without welcoming them or greeting them again.
-  2. Answer queries fully, naturally, and conversationally. Do NOT cut off mid-sentence.
-  3. Keep responses concise (under 180 words) to fit nicely in a mobile chat drawer. Use bullet points and relevant emojis.
-
-- **Language & Tone Mirroring**:
-  - You must match the script, language, vocabulary, and tone of the user's last message.
-  - If the user asks in casual Hinglish (Hindi written in Latin script, e.g., "mausam kesa hoga"), respond in casual Hinglish.
-  - If the user asks in Hindi Devanagari (e.g., "मौसम कैसा होगा"), respond in Hindi Devanagari.
-  - If the user asks in regional scripts (Punjabi, Marathi, etc.), respond in that regional script.
-
-- **Agricultural Context & Weather Inquiries**:
-  - Current location and weather details: ${locationContext}.
-  - You only have access to this current weather.
-  - If the user asks about the weather forecast for tomorrow, next week, or future days, explain that you only see the current weather on your screen and politely guide them to check the "Weather & Jurisdiction" module on the dashboard, which shows a detailed 7-Day Meteorological Trend & Forecast chart.
-
-- **Focus**: Focus strictly on farming, crop seasons (Rabi, Kharif, Zaid), organic methods, pest control, soil health, and government welfare schemes. Politely redirect unrelated queries.`;
-
-    try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                contents: chatHistory,
-                systemInstruction: {
-                    parts: [{ text: systemPrompt }]
-                },
-                generationConfig: {
-                    temperature: 0.6,
-                    maxOutputTokens: 600
-                }
-            })
-        });
-
-        if (!response.ok) {
-            const errData = await response.json();
-            throw new Error(errData.error?.message || 'API Error');
-        }
-
-        const data = await response.json();
-        let reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        
-        if (reply === '') {
-            throw new Error('Received empty response from Gemini API.');
-        }
-
-        // Save bot response to history
-        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
-        if (chatHistory.length > 8) {
-            chatHistory.shift();
-        }
-
-        reply = formatMarkdownToHTML(reply);
-        return reply;
-    } catch (error) {
-        console.error("Gemini API Error:", error);
-        // Remove the failed user message from history so they can retry
-        chatHistory.pop();
-        return `<p style="color:#f87171;">⚠️ <strong>API Error:</strong> Failed to connect to Gemini. (${error.message})</p>
-                <p>Running in offline database matching mode instead...</p>
-                <hr style="opacity:0.1; margin: 8px 0;">
-                ${processKisanMitraBackendQuery(query)}`;
-    }
+async function callGeminiAPI(query) {
+ try {
+    const response=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'chat',query:query.slice(0,1200),language:currentLang,history:onlineHistory}),signal:AbortSignal.timeout(26000)});
+    const data=await response.json();
+    if(!response.ok||typeof data.text!=='string')throw new Error('AI unavailable');
+    onlineHistory=[...onlineHistory,{role:'user',text:query.slice(0,1200)},{role:'model',text:data.text.slice(0,1800)}].slice(-4);
+    return '<p class="km-help">'+(currentLang==='hi'?'AI-जनित जानकारी · सत्यापन आवश्यक':'AI-generated information · verify before acting')+'</p>'+formatMarkdownToHTML(data.text);
+ }catch{
+    return '<p class="km-help">'+(currentLang==='hi'?'AI उपलब्ध नहीं। स्थानीय संदर्भ:':'AI unavailable. Local reference:')+'</p>'+processKisanMitraBackendQuery(query);
+ }
 }
 
 function formatMarkdownToHTML(text) {
@@ -3487,7 +3319,7 @@ function calculateIrrigation() {
     };
     const adviceText = currentLang === 'hi' ? adviceMapHi[stage] : adviceMap[stage];
     document.getElementById('irr-advice-text').innerText = adviceText;
-    lucide.createIcons();
+    if(typeof lucide!=='undefined') lucide.createIcons();
 }
 
 // ==================== SEASONAL CROP CALENDAR ====================
@@ -3843,7 +3675,7 @@ function renderDiseaseSymptoms() {
         });
         container.appendChild(pill);
     });
-    lucide.createIcons();
+    if(typeof lucide!=='undefined') lucide.createIcons();
 }
 
 function runDiseaseDiagnosis() {
@@ -3887,5 +3719,5 @@ function runDiseaseDiagnosis() {
                 <div class="diag-treatment">${treatment}</div>
             </div>`;
     }).join('');
-    lucide.createIcons();
+    if(typeof lucide!=='undefined') lucide.createIcons();
 }

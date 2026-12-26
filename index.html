@@ -5,28 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kisan Mitra | किसानों की समस्याएं, हमारे समाधान</title>
     <link rel="stylesheet" href="styles.css">
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Three.js CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <meta name="theme-color" content="#152b24">
+    <meta name="description" content="Kisan Mitra — accessible farming tools, weather, market data and a personal farm notebook.">
+    <script type="module" src="/src/vendor.js"></script>
 </head>
-<body class="en">
+<body class="en"><noscript><p class="data-source">Please enable JavaScript to use the farming tools.</p></noscript>
     
     <div class="weather-alert-banner" id="weather-alert-banner" style="display: none;"></div>
 
     <div class="container animate-fade-in">
         <!-- HEADER -->
-        <header class="glass-panel">
+        <header class="glass-panel app-header">
             <div class="brand-section">
-                <div class="logo-icon">🌿</div>
+                <img class="logo-icon" src="/icon-192.png" width="44" height="44" alt="">
                 <div class="brand-title">
                     <h1 id="txt-app-title">Kisan Mitra</h1>
                     <span id="txt-app-subtitle">किसानों की समस्याएं, हमारे समाधान</span>
                 </div>
             </div>
-            <div class="header-controls">
+            <div class="header-controls"><span class="connection-pill" id="connection-pill" role="status">—</span><button id="install-app" class="lang-btn" type="button" hidden data-km-en="Install app" data-km-hi="ऐप इंस्टॉल करें">Install app</button>
                 <div class="time-widget">
                     <i data-lucide="clock"></i>
                     <span id="digital-clock">00:00:00 AM</span>
@@ -35,52 +35,56 @@
             </div>
         </header>
 
-        <!-- FEATURE EXPLORER DASHBOARD -->
+        <nav class="app-sidebar" aria-label="Main navigation">
+  <span class="sidebar-label" data-km-en="WORKSPACE" data-km-hi="कार्यक्षेत्र">WORKSPACE</span>
+  <button type="button" class="sidebar-link" data-route="home" onclick="showMenu()" aria-current="page"><span class="nav-icon" aria-hidden="true"><i data-lucide="house"></i></span><span data-km-en="Overview" data-km-hi="होम">Overview</span></button>
+<button type="button" class="sidebar-link" data-route="weather" onclick="showFeature('weather')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="sun"></i></span><span data-km-en="Weather" data-km-hi="मौसम">Weather</span></button>
+<button type="button" class="sidebar-link" data-route="mandi" onclick="showFeature('mandi')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="trending-up"></i></span><span data-km-en="Mandi prices" data-km-hi="मंडी भाव">Mandi prices</span></button>
+<button type="button" class="sidebar-link" data-route="crops" onclick="showFeature('crops')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="sprout"></i></span><span data-km-en="Crop guide" data-km-hi="फसल गाइड">Crop guide</span></button>
+<button type="button" class="sidebar-link" data-route="soil" onclick="showFeature('soil')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="microscope"></i></span><span data-km-en="Crop & soil lab" data-km-hi="फसल व मिट्टी">Crop & soil lab</span></button>
+<button type="button" class="sidebar-link" data-route="irrigation" onclick="showFeature('irrigation')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="droplets"></i></span><span data-km-en="Irrigation" data-km-hi="सिंचाई">Irrigation</span></button>
+<button type="button" class="sidebar-link" data-route="schemes" onclick="showFeature('schemes')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="landmark"></i></span><span data-km-en="Schemes" data-km-hi="योजनाएँ">Schemes</span></button>
+<button type="button" class="sidebar-link" data-route="notebook" onclick="showFeature('notebook')" ><span class="nav-icon" aria-hidden="true"><i data-lucide="notebook-pen"></i></span><span data-km-en="My farm" data-km-hi="मेरा खेत">My farm</span></button>
+  <div class="sidebar-assistant"><button type="button" class="assistant-launch" id="sidebar-assistant" aria-controls="chat-wrapper" aria-expanded="false"><span aria-hidden="true">✦</span><span data-km-en="Ask Mitra" data-km-hi="मित्र से पूछें">Ask Mitra</span></button><small data-km-en="Farm reference & optional AI" data-km-hi="खेती संदर्भ और वैकल्पिक AI">Farm reference & optional AI</small></div>
+</nav>
+<!-- FEATURE EXPLORER DASHBOARD -->
         <div id="features-menu" class="features-menu-grid animate-fade-in">
-            <h2 class="menu-title" id="txt-menu-title">Explore Agriculture Modules / कृषि मॉड्यूल का अन्वेषण करें</h2>
+            <div class="dashboard-hero">
+ <div><p class="hero-eyebrow" data-km-en="YOUR FARM, YOUR DAY" data-km-hi="आपका खेत, आपका दिन">YOUR FARM, YOUR DAY</p><h2 data-km-en="Good decisions grow here." data-km-hi="बेहतर फैसले, बेहतर खेती।">Good decisions grow here.</h2><p data-km-en="Weather, market records and field work — together in one place." data-km-hi="मौसम, मंडी रिकॉर्ड और खेती के काम — एक ही जगह।">Weather, market records and field work — together in one place.</p><div class="dashboard-hero-actions"><button class="km-primary" onclick="showFeature('notebook')" data-km-en="Open my farm" data-km-hi="मेरा खेत खोलें">Open my farm</button><button class="km-text-button" onclick="showFeature('weather')" data-km-en="Choose location →" data-km-hi="स्थान चुनें →">Choose location →</button></div></div>
+ <div class="hero-farm-card"><span class="hero-farm-icon" aria-hidden="true">🌾</span><span data-km-en="MY FARM" data-km-hi="मेरा खेत">MY FARM</span><strong id="hero-farm-name">Your farm</strong><span id="hero-farm-location">Choose a location</span><span id="hero-farm-crop"></span></div>
+ </div>
+ <div class="dashboard-section-title"><h2 data-km-en="At a glance" data-km-hi="एक नज़र में">At a glance</h2><button id="refresh-dashboard" class="km-text-button" type="button" data-km-en="↻ Refresh data" data-km-hi="↻ डेटा ताज़ा करें">↻ Refresh data</button></div>
+ <div class="dashboard-snapshots">
+  <button class="snapshot" onclick="showFeature('weather')"><span class="snapshot-top"><span data-km-en="Weather" data-km-hi="मौसम">Weather</span><i data-lucide="sun" aria-hidden="true"></i></span><strong id="snapshot-weather">—</strong><small id="snapshot-weather-note">Select location</small></button>
+  <button class="snapshot" onclick="showFeature('mandi')"><span class="snapshot-top"><span data-km-en="Mandi records" data-km-hi="मंडी रिकॉर्ड">Mandi records</span><i data-lucide="trending-up" aria-hidden="true"></i></span><strong id="snapshot-mandi">—</strong><small id="snapshot-mandi-note">Loading</small></button>
+  <button class="snapshot" onclick="showFeature('notebook')"><span class="snapshot-top"><span data-km-en="Pending tasks" data-km-hi="बाकी काम">Pending tasks</span><i data-lucide="notebook-pen" aria-hidden="true"></i></span><strong id="snapshot-tasks">0</strong><small id="snapshot-tasks-note">Start your notebook</small></button>
+ </div>
+ <div class="dashboard-section-title"><h2 id="txt-menu-title">Explore Agriculture Modules</h2></div>
             <div class="menu-cards">
-                <div class="menu-card glass-panel" onclick="showFeature('weather')">
-                    <div class="menu-card-icon">🌦️</div>
-                    <div class="menu-card-content">
-                        <h3 id="txt-menu-weather-title">Weather & Regional Jurisdiction</h3>
-                        <p id="txt-menu-weather-desc">Real-time parameters, 7-day trend chart, and 3D simulation for your local village.</p>
-                    </div>
-                </div>
-                <div class="menu-card glass-panel" onclick="showFeature('mandi')">
-                    <div class="menu-card-icon">📊</div>
-                    <div class="menu-card-content">
-                        <h3 id="txt-menu-mandi-title">Mandi Price Optimizer</h3>
-                        <p id="txt-menu-mandi-desc">Compare modal and minimum mandi prices with source labels.</p>
-                    </div>
-                </div>
-                <div class="menu-card glass-panel" onclick="showFeature('crops')">
-                    <div class="menu-card-icon">🌱</div>
-                    <div class="menu-card-content">
-                        <h3 id="txt-menu-crops-title">Crop Cultivation Guide</h3>
-                        <p id="txt-menu-crops-desc">Detailed guide for soil, season, watering schedules, NPK fertilizer, and pesticides.</p>
-                    </div>
-                </div>
-                <div class="menu-card glass-panel" onclick="showFeature('schemes')">
-                    <div class="menu-card-icon">🏛️</div>
-                    <div class="menu-card-content">
-                        <h3 id="txt-menu-schemes-title">Government Schemes & AI Assist</h3>
-                        <p id="txt-menu-schemes-desc">Access official welfare schemes and chat with our Kisan Mitra AI Assistant.</p>
-                    </div>
-                </div>
-                <div class="menu-card glass-panel" onclick="showFeature('soil')">
-                    <div class="menu-card-icon">🔬</div>
-                    <div class="menu-card-content">
-                        <h3 id="txt-menu-soil-title">Soil & Disease Diagnosis</h3>
-                        <p id="txt-menu-soil-desc">Identify crop diseases and get soil health recommendations based on symptoms.</p>
-                    </div>
-                </div>
-                <div class="menu-card glass-panel" onclick="showFeature('irrigation')">
-                    <div class="menu-card-icon">💧</div>
-                    <div class="menu-card-content">
-                        <h3 id="txt-menu-irrigation-title">Irrigation Planner</h3>
-                        <p id="txt-menu-irrigation-desc">Calculate water needs, irrigation schedule and best method for your crop and soil type.</p>
-                    </div>
-                </div>
+                <button type="button" class="menu-card glass-panel" onclick="showFeature('weather')">
+                    <span class="menu-card-icon" aria-hidden="true">🌦️</span>
+                    <span class="menu-card-content"><strong id="txt-menu-weather-title">Weather & Regional Jurisdiction</strong><span id="txt-menu-weather-desc">Real-time parameters, 7-day trend chart, and 3D simulation for your local village.</span></span>
+                </button>
+                <button type="button" class="menu-card glass-panel" onclick="showFeature('mandi')">
+                    <span class="menu-card-icon" aria-hidden="true">📊</span>
+                    <span class="menu-card-content"><strong id="txt-menu-mandi-title">Mandi Price Optimizer</strong><span id="txt-menu-mandi-desc">Compare modal and minimum mandi prices with source labels.</span></span>
+                </button>
+                <button type="button" class="menu-card glass-panel" onclick="showFeature('crops')">
+                    <span class="menu-card-icon" aria-hidden="true">🌱</span>
+                    <span class="menu-card-content"><strong id="txt-menu-crops-title">Crop Cultivation Guide</strong><span id="txt-menu-crops-desc">Detailed guide for soil, season, watering schedules, NPK fertilizer, and pesticides.</span></span>
+                </button>
+                <button type="button" class="menu-card glass-panel" onclick="showFeature('schemes')">
+                    <span class="menu-card-icon" aria-hidden="true">🏛️</span>
+                    <span class="menu-card-content"><strong id="txt-menu-schemes-title">Government Schemes & AI Assist</strong><span id="txt-menu-schemes-desc">Access official welfare schemes and chat with our Kisan Mitra AI Assistant.</span></span>
+                </button>
+                <button type="button" class="menu-card glass-panel" onclick="showFeature('soil')">
+                    <span class="menu-card-icon" aria-hidden="true">🔬</span>
+                    <span class="menu-card-content"><strong id="txt-menu-soil-title">Soil & Disease Diagnosis</strong><span id="txt-menu-soil-desc">Identify crop diseases and get soil health recommendations based on symptoms.</span></span>
+                </button>
+                <button type="button" class="menu-card glass-panel" onclick="showFeature('irrigation')">
+                    <span class="menu-card-icon" aria-hidden="true">💧</span>
+                    <span class="menu-card-content"><strong id="txt-menu-irrigation-title">Irrigation Planner</strong><span id="txt-menu-irrigation-desc">Calculate water needs, irrigation schedule and best method for your crop and soil type.</span></span>
+                </button>
                 <button type="button" class="menu-card glass-panel farm-entry" onclick="showFeature('notebook')">
                     <span class="menu-card-icon">📒</span><span class="menu-card-content"><strong data-farm-en="Farm Notebook" data-farm-hi="खेत की डायरी">Farm Notebook</strong><span data-farm-en="Plan tasks and track completed work on your device." data-farm-hi="अपने उपकरण पर खेती के कामों की योजना बनाएं।">Plan tasks and track completed work on your device.</span></span>
                 </button>
@@ -89,7 +93,7 @@
 
         <div id="section-notebook" class="feature-container" style="display:none">
             <div class="feature-navigation"><button class="back-btn" onclick="showMenu()" data-farm-en="← Back to modules" data-farm-hi="← मुख्य मेनू">← Back to modules</button></div>
-            <section class="glass-panel farm-notebook">
+            <section class="glass-panel farm-notebook"><div class="profile-panel"><div class="dashboard-section-title"><h2 data-km-en="Farm profile" data-km-hi="खेत की जानकारी">Farm profile</h2><small data-km-en="Saved on this device" data-km-hi="इस उपकरण पर सहेजा गया">Saved on this device</small></div><form id="farm-profile-form" class="profile-grid"><label><span data-km-en="Farm name (optional)" data-km-hi="खेत का नाम (वैकल्पिक)">Farm name (optional)</span><input id="farm-profile-name" class="form-select" maxlength="50" placeholder="My farm"></label><label><span data-km-en="Primary crop" data-km-hi="मुख्य फसल">Primary crop</span><select id="farm-profile-crop" class="form-select"></select></label><label><span data-km-en="Area (acres, optional)" data-km-hi="क्षेत्रफल (एकड़, वैकल्पिक)">Area (acres, optional)</span><input id="farm-profile-area" class="form-select" type="number" min="0" max="100000" step="0.01" placeholder="0"></label><button class="km-primary" type="submit" data-km-en="Save profile" data-km-hi="सहेजें">Save profile</button></form><p id="profile-status" class="km-help" role="status"></p></div>
                 <div class="farm-heading"><div><p class="farm-kicker" data-farm-en="MY FARM" data-farm-hi="मेरा खेत">MY FARM</p><h2 data-farm-en="Farm Notebook" data-farm-hi="खेत की डायरी">Farm Notebook</h2></div><span id="farm-count" class="farm-count" aria-live="polite"></span></div>
                 <p class="farm-description" data-farm-en="Keep track of your own field tasks. Records stay in this browser; no account required." data-farm-hi="खेत के काम दर्ज करें। रिकॉर्ड इसी ब्राउज़र में रहते हैं।">Keep track of your own field tasks. Records stay in this browser; no account required.</p>
                 <form id="farm-form" class="farm-form">
@@ -99,7 +103,7 @@
                 </form>
                 <p id="farm-status" role="status"></p>
                 <div class="farm-progress"><div id="farm-progress-fill"></div></div>
-                <div class="farm-toolbar"><h3 data-farm-en="Your tasks" data-farm-hi="आपके काम">Your tasks</h3><select class="form-select" id="farm-filter" aria-label="Filter tasks"><option value="all" data-farm-en="All" data-farm-hi="सभी">All</option><option value="pending" data-farm-en="Pending" data-farm-hi="बाकी">Pending</option><option value="done" data-farm-en="Completed" data-farm-hi="पूरे">Completed</option></select></div>
+                <div class="farm-toolbar"><h3 data-farm-en="Your tasks" data-farm-hi="आपके काम">Your tasks</h3><button class="km-text-button" id="export-tasks" type="button" data-km-en="Export tasks CSV" data-km-hi="काम CSV में डाउनलोड">Export tasks CSV</button><select class="form-select" id="farm-filter" aria-label="Filter tasks"><option value="all" data-farm-en="All" data-farm-hi="सभी">All</option><option value="pending" data-farm-en="Pending" data-farm-hi="बाकी">Pending</option><option value="done" data-farm-en="Completed" data-farm-hi="पूरे">Completed</option></select></div>
                 <ul id="farm-list" class="farm-list"></ul>
             </section>
         </div>
@@ -242,7 +246,10 @@
                     <i data-lucide="trending-up"></i>
                     <span id="txt-title-mandi">Mandi Price Explorer</span>
                 </h2>
-                <p class="data-source" id="mandi-source" role="status">Loading mandi records…</p>
+                <p class="data-source" id="mandi-source" role="status">Loading mandi records…</p><div class="market-controls">
+<label><span data-km-en="Search crop" data-km-hi="फसल खोजें">Search crop</span><input class="form-select" id="market-search" type="search" placeholder="Wheat / गेहूँ"></label>
+<label><span data-km-en="Data source" data-km-hi="डेटा स्रोत">Data source</span><select class="form-select" id="market-filter"><option value="all" data-km-en="All sources" data-km-hi="सभी स्रोत">All sources</option><option value="record" data-km-en="Government records" data-km-hi="सरकारी रिकॉर्ड">Government records</option><option value="demo" data-km-en="Demo only" data-km-hi="केवल नमूने">Demo only</option></select></label>
+<label><span data-km-en="Sort table" data-km-hi="तालिका क्रम">Sort table</span><select class="form-select" id="market-sort"><option value="name" data-km-en="Crop name" data-km-hi="फसल का नाम">Crop name</option><option value="modal" data-km-en="Modal price: high to low" data-km-hi="मूल्य: अधिक से कम">Modal price: high to low</option><option value="spread" data-km-en="Price spread: high to low" data-km-hi="अंतर: अधिक से कम">Price spread: high to low</option></select></label><button class="km-primary" id="export-market" type="button" data-km-en="Export table CSV" data-km-hi="CSV डाउनलोड करें">Export table CSV</button></div><p id="market-summary" class="km-help" role="status"></p>
                 <div class="mandi-location-badge-container" style="margin-bottom: 15px;">
                     <i data-lucide="map-pin"></i>
                     <span id="txt-mandi-loc-label" class="mandi-loc-label">Selected Jurisdiction:</span>
@@ -386,7 +393,11 @@
                     <span id="txt-title-soil">Soil & Crop Disease Diagnosis</span>
                 </h2>
 
-                <!-- Soil Health Analyzer -->
+                <div class="crop-lab">
+ <div class="crop-lab-copy"><span class="lab-icon" aria-hidden="true">◉</span><h3 data-km-en="Crop photo check" data-km-hi="फसल फोटो जाँच">Crop photo check</h3><p data-km-en="Share a clear crop photo for an AI-assisted description of visible symptoms. It is not a confirmed diagnosis." data-km-hi="दिखने वाले लक्षणों के AI-सहायता वाले विवरण के लिए साफ़ फोटो साझा करें। यह पक्का निदान नहीं है।">Share a clear crop photo for an AI-assisted description of visible symptoms. It is not a confirmed diagnosis.</p><p id="lab-availability" class="km-help" role="status"></p></div>
+ <form id="crop-photo-form" class="crop-photo-form"><label class="photo-drop"><input id="crop-photo" type="file" accept="image/jpeg,image/png,image/webp" required><img id="crop-photo-preview" alt="Selected crop photo" hidden><span data-km-en="Choose crop photo" data-km-hi="फसल फोटो चुनें">Choose crop photo</span><small>JPEG · PNG · WebP, ≤ 8 MB</small></label><label><span data-km-en="Symptoms or crop name (optional)" data-km-hi="लक्षण या फसल का नाम (वैकल्पिक)">Symptoms or crop name (optional)</span><textarea class="form-select" id="photo-context" maxlength="500" rows="2" placeholder="e.g. Yellow spots on leaves"></textarea></label><label class="consent-line"><input id="photo-consent" type="checkbox" required><span data-km-en="Send this photo and context to the configured AI provider. The app does not store the photo." data-km-hi="फोटो और विवरण AI प्रदाता को भेजें। ऐप फोटो सुरक्षित नहीं करता।">Send this photo and context to the configured AI provider. The app does not store the photo.</span></label><button class="km-primary" id="photo-submit" type="submit" data-km-en="Check photo" data-km-hi="फोटो जाँचें">Check photo</button><p id="photo-status" class="km-help" role="status"></p><pre id="photo-result" class="photo-result" hidden aria-live="polite"></pre></form>
+ </div><p class="data-source" data-km-en="Educational tools only. Verify symptoms, input doses and field decisions with a qualified local agriculture adviser." data-km-hi="केवल शैक्षिक जानकारी। लक्षण, मात्रा और खेती के निर्णय स्थानीय कृषि विशेषज्ञ से जाँचें।">Educational tools only. Verify symptoms, input doses and field decisions with a qualified local agriculture adviser.</p>
+ <!-- Soil Health Analyzer -->
                 <div class="soil-section">
                     <h3 class="soil-sub-title" id="txt-soil-health-title">
                         <span>🧪</span> Soil Health Analyzer / मृदा स्वास्थ्य विश्लेषक
@@ -462,7 +473,7 @@
                     <i data-lucide="droplets"></i>
                     <span id="txt-title-irrigation">Irrigation Planner / सिंचाई योजनाकार</span>
                 </h2>
-                <p class="irr-module-desc" id="txt-irr-module-desc">Enter your crop details to get precise water requirements, optimal irrigation schedule, and the best irrigation method for maximum yield.</p>
+                <p class="data-source" data-km-en="Estimates only; soil, crop stage and local conditions affect actual water needs." data-km-hi="केवल अनुमान; वास्तविक पानी की जरूरत मिट्टी, फसल की अवस्था और स्थानीय स्थिति पर निर्भर करती है।">Estimates only; soil, crop stage and local conditions affect actual water needs.</p><p class="irr-module-desc" id="txt-irr-module-desc">Enter your crop details to get precise water requirements, optimal irrigation schedule, and the best irrigation method for maximum yield.</p>
 
                 <div class="irrigation-calculator">
                     <!-- Input Form -->
@@ -570,7 +581,7 @@
             </div>
             <button class="close-drawer-btn" onclick="closeCropDrawer()">&times;</button>
         </div>
-        <div class="crop-drawer-body">
+        <div class="crop-drawer-body"><p class="data-source" data-km-en="Educational reference only — confirm crop inputs, labels and local recommendations with a qualified adviser." data-km-hi="केवल शैक्षिक संदर्भ — खाद, कीटनाशक और स्थानीय सलाह विशेषज्ञ से जाँचें।">Educational reference only — confirm crop inputs, labels and local recommendations with a qualified adviser.</p>
             
             <div class="info-section">
                 <span class="info-label">
@@ -612,7 +623,7 @@
 
     <!-- INTERACTIVE KISAN MITRA AI ASSISTANT -->
     <div class="chatbot-wrapper" id="chat-wrapper">
-        <button class="chatbot-toggle" onclick="toggleChat()" title="Kisan Mitra AI Assistant">
+        <button class="chatbot-toggle" onclick="toggleChat()" aria-label="Open Kisan Mitra assistant" aria-expanded="false" aria-controls="chat-wrapper" title="Kisan Mitra AI Assistant">
             <i data-lucide="message-square"></i>
         </button>
         <div class="chatbot-panel">
@@ -629,42 +640,11 @@
             
             <!-- Chat settings overlay -->
             <div class="chat-settings-overlay" id="chat-settings-overlay">
-                <h4 id="txt-settings-title"><i data-lucide="cpu" style="width: 18px; height: 18px;"></i> AI Engine Settings</h4>
-                
-                <div class="form-group" style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px;">
-                    <label id="txt-settings-lbl-mode" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">AI Engine Mode</label>
-                    <select id="chat-mode-select" class="form-select" onchange="onChatModeChange()" style="padding: 6px 10px; font-size: 0.8rem; height: 32px; background: rgba(0,0,0,0.3); border: 1px solid var(--panel-border); color: var(--text-main); border-radius: 6px; outline: none; width: 100%;">
-                        <option value="offline">Offline Database (Rule-Based)</option>
-                        <option value="gemini" selected>Gemini AI (Recommended)</option>
-                    </select>
-                </div>
-                
-                <div class="form-group" id="gemini-key-group" style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px;">
-                    <label id="txt-settings-lbl-key" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Gemini API Key</label>
-                    <div style="display: flex; gap: 6px;">
-                        <input type="password" id="gemini-api-key-input" class="form-input" placeholder="Paste your API key here..." style="flex:1; padding: 6px 10px; font-size: 0.8rem; height: 32px; background: rgba(0,0,0,0.3); border: 1px solid var(--panel-border); color: var(--text-main); border-radius: 6px; outline: none;">
-                        <button type="button" class="lang-btn" onclick="toggleApiKeyVisibility()" style="padding:0 8px; font-size:0.8rem; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; background: rgba(255,255,255,0.05); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;" id="btn-toggle-key-visibility">
-                            <i data-lucide="eye" style="width:14px; height:14px;"></i>
-                        </button>
-                    </div>
-                    <span style="font-size:0.65rem; color: var(--text-muted); display:block; margin-top:4px; line-height: 1.3;">
-                        Your key is stored securely in your browser's local storage and only sent directly to Google Gemini.
-                    </span>
-                </div>
-                
-                <div style="display:flex; gap: 8px; margin-top: 16px;">
-                    <button class="lang-btn" onclick="testGeminiConnection()" id="btn-test-key" style="flex:1; font-size:0.8rem; height:32px; border-radius:6px; background: rgba(255,255,255,0.05); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer; font-weight: 500;">Test Connection</button>
-                    <button class="lang-btn" onclick="saveChatSettings()" style="flex:1; font-size:0.8rem; height:32px; border-radius:6px; background:var(--primary); border: none; color:var(--bg-base); cursor: pointer; font-weight:600;">Save Settings</button>
-                </div>
-                
-                <div id="settings-status-msg" style="margin-top:10px; font-size:0.75rem; text-align:center; display:none;"></div>
-                
-                <div style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 12px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.4;">
-                    Don't have a key? <a href="https://aistudio.google.com/" target="_blank" style="color:var(--primary-light); text-decoration:underline; font-weight: 500;">Get a free Gemini API Key</a> from Google AI Studio.
-                </div>
+             <h4 id="txt-settings-title">Assistant settings</h4><p class="km-help" data-km-en="Reference mode runs locally. Online AI sends your question to a configured provider only when you choose it." data-km-hi="संदर्भ मोड स्थानीय रूप से चलता है। ऑनलाइन AI चुनने पर सवाल प्रदाता को भेजा जाता है।">Reference mode runs locally. Online AI sends your question to a configured provider only when you choose it.</p>
+             <label for="chat-mode-select" data-km-en="Assistant mode" data-km-hi="सहायक मोड">Assistant mode</label><select id="chat-mode-select" class="form-select" onchange="onChatModeChange()"><option value="offline" data-km-en="Local reference (offline)" data-km-hi="स्थानीय संदर्भ (ऑफ़लाइन)">Local reference (offline)</option><option value="gemini" data-km-en="Online AI (if configured)" data-km-hi="ऑनलाइन AI (यदि उपलब्ध)">Online AI (if configured)</option></select>
+             <p id="ai-availability" class="km-help" role="status"></p><div class="settings-actions"><button class="lang-btn" onclick="testGeminiConnection()" id="btn-test-key" data-km-en="Check availability" data-km-hi="उपलब्धता जाँचें">Check availability</button><button class="km-primary" onclick="saveChatSettings()" data-km-en="Save settings" data-km-hi="सेटिंग सहेजें">Save settings</button></div><div id="settings-status-msg" role="status"></div>
             </div>
-
-            
+            <p id="chat-mode-notice" class="chat-mode-notice" role="status">Local reference · not live AI</p>
             <!-- Message List -->
             <div class="chat-messages" id="chat-messages-container">
                 <div class="chat-msg bot">
@@ -686,8 +666,8 @@
                 <button class="chat-mic-btn" id="chat-mic-btn" onclick="toggleSpeechRecognition()" title="Voice Input / बोलकर पूछें">
                     <i data-lucide="mic"></i>
                 </button>
-                <input type="text" id="chat-user-input" class="chat-input" placeholder="Type agricultural query / सवाल पूछें..." onkeydown="handleChatKey(event)">
-                <button class="chat-send-btn" onclick="sendChatMessage()">
+                <input type="text" id="chat-user-input" maxlength="1200" aria-label="Ask Kisan Mitra" class="chat-input" placeholder="Type agricultural query / सवाल पूछें..." onkeydown="handleChatKey(event)">
+                <button class="chat-send-btn" aria-label="Send message" onclick="sendChatMessage()">
                     <i data-lucide="send"></i>
                 </button>
             </div>
@@ -695,9 +675,10 @@
     </div>
 
     <!-- Scripts -->
-    <script src="/indian_locations.js"></script>
-    <script src="/weather3d.js"></script>
-    <script src="/app.js"></script>
-    <script src="/farm-notebook.js"></script>
+    <script src="/indian_locations.js" defer></script>
+    <script src="/weather3d.js" defer></script>
+    <script src="/app.js" defer></script>
+    <script src="/farm-notebook.js" defer></script>
+    <script src="/dashboard.js" defer></script>
 </body>
 </html>
