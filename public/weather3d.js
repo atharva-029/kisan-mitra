@@ -293,6 +293,7 @@ function setupRainState() {
 // ==================== ANIMATION LOOP ====================
 function animate(time) {
     requestAnimationFrame(animate);
+    if(document.hidden || document.getElementById('section-weather')?.style.display==='none' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 
     const timeSec = (time || 0) * 0.001;
 

@@ -1,0 +1,15 @@
+import {createIcons,House,Sun,NotebookPen,Activity,ArrowLeft,Calendar,CalendarDays,Clock,CloudLightning,Droplet,Droplets,ExternalLink,FlaskConical,Info,Landmark,Leaf,Loader2,Locate,MapPin,MessageSquare,Mic,MicOff,Microscope,Search,Send,Settings,ShieldAlert,Sparkles,Sprout,Table,Thermometer,TrendingUp,Volume2,VolumeX,Wind} from 'lucide';
+import {Chart,LineController,LineElement,PointElement,CategoryScale,LinearScale,BarController,BarElement,Filler,Legend,Tooltip} from 'chart.js';
+import {AmbientLight,BoxGeometry,BufferAttribute,BufferGeometry,Color,CylinderGeometry,DirectionalLight,FogExp2,Mesh,MeshBasicMaterial,MeshStandardMaterial,PerspectiveCamera,PlaneGeometry,Points,PointsMaterial,Scene,SphereGeometry,WebGLRenderer} from 'three';
+import '@fontsource/outfit/latin-400.css';
+import '@fontsource/outfit/latin-500.css';
+import '@fontsource/outfit/latin-600.css';
+import '@fontsource/outfit/latin-700.css';
+import '@fontsource/noto-sans-devanagari/devanagari-400.css';
+import '@fontsource/noto-sans-devanagari/devanagari-600.css';
+import '@fontsource/noto-sans-devanagari/latin-400.css';
+import '@fontsource/noto-sans-devanagari/latin-600.css';
+const icons={House,Sun,NotebookPen,Activity,ArrowLeft,Calendar,CalendarDays,Clock,CloudLightning,Droplet,Droplets,ExternalLink,FlaskConical,Info,Landmark,Leaf,Loader2,Locate,MapPin,MessageSquare,Mic,MicOff,Microscope,Search,Send,Settings,ShieldAlert,Sparkles,Sprout,Table,Thermometer,TrendingUp,Volume2,VolumeX,Wind};
+window.lucide={createIcons:(options={})=>createIcons({icons,...options})};
+Chart.register(LineController,LineElement,PointElement,CategoryScale,LinearScale,BarController,BarElement,Filler,Legend,Tooltip);window.Chart=Chart;
+window.THREE={AmbientLight,BoxGeometry,BufferAttribute,BufferGeometry,Color,CylinderGeometry,DirectionalLight,FogExp2,Mesh,MeshBasicMaterial,MeshStandardMaterial,PerspectiveCamera,PlaneGeometry,Points,PointsMaterial,Scene,SphereGeometry,WebGLRenderer};

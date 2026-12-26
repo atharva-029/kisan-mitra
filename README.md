@@ -1,182 +1,54 @@
-# 🌾 Kisan Mitra
+# Kisan Mitra
 
-### Smart Agricultural Assistance Platform for Indian Farmers
+A bilingual agricultural workspace and educational project by Atharva Sharma, B.Tech CSE, SRM University-AP.
 
-**Kisan Mitra** is a web-based agricultural assistance platform designed to bring useful farming information and tools together in one place. It helps farmers access weather information, mandi prices, crop guidance, government schemes, soil information, and irrigation-related resources through a simple dashboard.
+## Features
 
----
+- Responsive dashboard with location, forecast, verified market-record counts and pending tasks.
+- Weather from Open-Meteo, with resolved location, daily maxima and an optional 3D simulation. Sample weather is explicitly labeled and never triggers forecast alerts.
+- Government mandi snapshots through a server-only data.gov.in proxy; modal/minimum spread is not profit. Search, filter, sort, compare and export visible rows as CSV. Missing crop records are separately labeled demo values. No artificial ticker.
+- Crop, soil, schemes and irrigation reference tools. Estimates and symptom information are educational—not a confirmed diagnosis or instructions for chemical application.
+- Farm profile and dated notebook with completed/pending filters and CSV export. Profile, selected region, language and tasks are local browser data, not cloud-synced.
+- Local reference assistant, optional server-side Gemini chat (short conversation context), browser-dependent speech recognition/read-aloud.
+- Opt-in crop-photo review: crop images are resized on-device; submitting sends the JPEG and optional context to the configured AI provider. No photo is saved by Kisan Mitra. AI suggestions are not confirmed diagnoses; provider data handling is subject to the provider's terms.
+- Installable PWA shell on HTTPS. After an online load, the app shell and notebook work offline. Live weather/market/AI need the network; bundled charts and fonts are cached after the online load; 3D and speech still depend on browser capabilities.
 
-## 🚜 Features
-
-### 🌦️ Weather & Regional Information
-
-* Weather information for selected locations
-* Regional state, district, and block selection
-* Location-based agricultural information
-* Interactive weather visualization
-
-### 📈 Mandi Price Optimizer
-
-* Agricultural market information
-* Crop-wise mandi price insights
-* Helps farmers explore market opportunities and make better selling decisions
-
-### 🌱 Crop Cultivation Guide
-
-* Crop-related cultivation information
-* Guidance for different agricultural crops
-* Useful information throughout the cultivation process
-
-### 🏛️ Government Schemes
-
-* Agricultural government scheme information
-* Helps farmers discover potentially relevant government initiatives and support programs
-
-### 🧪 Soil Information
-
-* Soil-related agricultural information
-* Supports better understanding of soil conditions for cultivation
-
-### 📒 Farm Notebook
-
-* Record dated tasks and observations in English or Hindi
-* Mark tasks complete, filter them, or remove them
-* Records are stored in the current browser; no account or cloud sync is used
-
-### Data transparency
-
-* Mandi snapshots show modal and minimum prices. Their difference is a price spread, not actual profit.
-* Missing mandi records are labeled as demo values. No artificial live price fluctuations are generated.
-* Weather forecasts identify their source and resolved location; simulated weather is labeled and does not trigger advisory banners.
-* Location access is requested only when the user selects Locate Me.
-
-### 💧 Irrigation
-
-* Irrigation-related guidance
-* Helps farmers understand water requirements and management
-
----
-
-## 🛠️ Tech Stack
-
-| Technology   | Purpose                     |
-| ------------ | --------------------------- |
-| HTML5        | Website structure           |
-| CSS3         | UI and responsive styling   |
-| JavaScript   | Application logic           |
-| Vite         | Development & build tooling |
-| Chart.js     | Data visualization          |
-| Three.js     | 3D weather visualization    |
-| Lucide       | Interface icons             |
-| Google Fonts | Typography                  |
-
----
-
-## 📁 Project Structure
-
-```text
-kisan-mitra/
-│
-├── index.html
-├── styles.css
-├── app.js
-├── indian_locations.js
-├── weather3d.js
-│
-├── package.json
-├── package-lock.json
-│
-└── README.md
-```
-
----
-
-## ⚡ Getting Started
-
-### 1. Clone the repository
+## Run locally
 
 ```bash
-git clone https://github.com/atharva-029/kisan-mitra.git
-```
-
-### 2. Navigate to the project
-
-```bash
-cd kisan-mitra
-```
-
-### 3. Install dependencies
-
-```bash
-npm install
-```
-
-### 4. Start the development server
-
-```bash
+npm ci
 npm run dev
-```
-
-The application will be available on the local development server provided by Vite.
-
----
-
-## 🖥️ Build for Production
-
-```bash
+npm test
 npm run build
 ```
 
-To preview the production build:
+Vite serves the browser app. For serverless routes use Vercel's development environment or deploy a preview. The app intentionally uses labeled demo data and local reference mode if server routes are unavailable.
 
-```bash
-npm run preview
-```
+## Deploy / configure Vercel
 
----
+The root `api/` folder contains Node serverless endpoints. Set server-only environment variables in the Vercel project settings (never prefix secrets with VITE_ or add them to source):
 
-## 🎯 Vision
+| Variable | Purpose |
+| --- | --- |
+| DATA_GOV_IN_API_KEY | Enables government mandi data. Obtain your own key and rotate any formerly exposed key. |
+| GEMINI_API_KEY | Provider credential for text and image review. |
+| GEMINI_MODEL | Optional configured Gemini model ID, default gemini-2.5-flash. Use an available text/image-capable model. |
+| KISAN_AI_ENABLED | Set to 1 only once quota and abuse protection are configured. AI defaults to disabled. |
 
-Kisan Mitra aims to make agricultural information more accessible by bringing multiple farming resources into a single digital platform.
+Redeploy after adding variables. Test `GET /api/assistant` (availability without key disclosure) and `GET /api/mandi?state=Madhya%20Pradesh` (configured government data). Never use the demo numbers for transactions or field decisions.
 
-The long-term vision is to build a smarter agricultural ecosystem where farmers can access reliable information and make more informed decisions about their crops, markets, weather, soil, irrigation, and available government support.
+### Security and operational boundaries
 
----
+Keys are server-only; the former browser key setting is removed and its legacy localStorage entry cleared. **Rotate/revoke the old mandi key in your provider account**, because removal from the current version does not remove it from Git history. AI is off by default and guarded by validation, request timeouts, same-origin checks and best-effort instance-local request limits. Those are not durable authentication or distributed rate limiting. Before enabling public AI, enforce provider spending limits and a durable Vercel Firewall/rate-limiting policy. Do not send personal information in prompts or photos. No authentication, cross-device syncing or verified agricultural expert diagnosis is implemented.
 
-## 🔮 Future Improvements
+Market results average the available records (up to 150) for selected crops and region; they do not represent a guaranteed current market or a comprehensive regional average. CSV exports identify source and retrieval time. Weather is a resolved-location forecast, not an on-farm sensor. Always verify decisions using authoritative local advice.
 
-* 🤖 AI-powered farming assistant
-* 📱 Progressive Web App / mobile application
-* 🌾 Personalized crop recommendations
-* 📊 Advanced mandi price analytics
-* 🌤️ More detailed weather forecasting
-* 🗣️ Regional-language voice assistance
-* 📍 GPS-based location detection
-* 🔔 Weather and market alerts
-* 🧠 AI-based crop disease detection
+## Tech
 
----
+HTML/CSS/JavaScript, Vite, Vercel Functions, bundled Chart.js, Three.js, Lucide, local Fontsource fonts and Web Speech API.
 
-## 👨‍💻 Developer
+## Developer
 
-**Atharva Sharma**
+Atharva Sharma — [GitHub](https://github.com/atharva-029) · [Portfolio](https://atharva-portfolio-chi-eight.vercel.app/)
 
-B.Tech Computer Science Engineering
-SRM University-AP
-
-### Connect
-
-* LinkedIn: https://www.linkedin.com/in/atharva-sharma-08a413429
-* X: https://x.com/Atharva2529
-
----
-
-## 📄 License
-
-This project is currently intended as an educational and development project.
-
----
-
-### 🌾 Kisan Mitra
-
-**Technology for farmers. Information for better decisions.**
+Educational development project.
