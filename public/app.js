@@ -2755,7 +2755,10 @@ document.addEventListener('click', (event) => {
     const wrapper = document.getElementById('chat-wrapper');
     if (!wrapper) return;
     
-    if (wrapper.classList.contains('open') && !wrapper.contains(event.target) && !event.target.closest?.('#sidebar-assistant')) {
+    // Lucide may replace a clicked SVG before this bubbled handler runs.
+    // The original composed path still identifies clicks inside the assistant.
+    const clickPath = event.composedPath();
+    if (wrapper.classList.contains('open') && !clickPath.includes(wrapper) && !clickPath.some(el => el?.id === 'sidebar-assistant')) {
         wrapper.classList.remove('open');wrapper.querySelector('.chatbot-toggle')?.setAttribute('aria-expanded','false');document.getElementById('sidebar-assistant')?.setAttribute('aria-expanded','false');
         // Close settings overlay if it was open
         const overlay = document.getElementById('chat-settings-overlay');
